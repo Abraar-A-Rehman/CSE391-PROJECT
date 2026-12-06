@@ -16,6 +16,7 @@ WORKDIR /app/backend
 COPY backend/pom.xml ./
 RUN mvn -B -q dependency:go-offline
 COPY backend/src ./src
+COPY database/migrations /app/database/migrations
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 RUN mvn -B -q -DskipTests package
 

@@ -1,3 +1,4 @@
+-- Works on MySQL 8.x and MariaDB 10.4+ (XAMPP).
 -- Multi-tenant client management schema.
 -- Every tenant-owned table has firm_id. Composite foreign keys (x_id, firm_id)
 -- make cross-tenant relationships impossible at the database level.
@@ -7,7 +8,7 @@ CREATE TABLE firms (
     name        VARCHAR(150) NOT NULL,
     created_at  DATETIME(6)  NOT NULL,
     PRIMARY KEY (id)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE TABLE users (
     id                 BIGINT       NOT NULL AUTO_INCREMENT,
@@ -26,7 +27,7 @@ CREATE TABLE users (
     CONSTRAINT uk_users_id_firm UNIQUE (id, firm_id),
     CONSTRAINT fk_users_firm FOREIGN KEY (firm_id) REFERENCES firms (id),
     CONSTRAINT ck_users_role CHECK (role IN ('ADMIN', 'MEMBER'))
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX ix_users_firm ON users (firm_id, full_name);
 
@@ -46,7 +47,7 @@ CREATE TABLE invitations (
     CONSTRAINT fk_invitations_firm FOREIGN KEY (firm_id) REFERENCES firms (id),
     CONSTRAINT fk_invitations_inviter FOREIGN KEY (invited_by, firm_id) REFERENCES users (id, firm_id),
     CONSTRAINT ck_invitations_role CHECK (role IN ('ADMIN', 'MEMBER'))
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX ix_invitations_firm_email ON invitations (firm_id, email);
 
@@ -69,7 +70,7 @@ CREATE TABLE clients (
     CONSTRAINT fk_clients_firm FOREIGN KEY (firm_id) REFERENCES firms (id),
     CONSTRAINT fk_clients_creator FOREIGN KEY (created_by, firm_id) REFERENCES users (id, firm_id),
     CONSTRAINT ck_clients_status CHECK (status IN ('LEAD', 'ACTIVE', 'INACTIVE'))
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX ix_clients_firm_name ON clients (firm_id, name);
 CREATE INDEX ix_clients_firm_company ON clients (firm_id, company);
@@ -81,7 +82,7 @@ CREATE TABLE client_tags (
     tag       VARCHAR(40) NOT NULL,
     PRIMARY KEY (client_id, tag),
     CONSTRAINT fk_client_tags_client FOREIGN KEY (client_id) REFERENCES clients (id) ON DELETE CASCADE
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX ix_client_tags_tag ON client_tags (tag);
 
@@ -95,7 +96,7 @@ CREATE TABLE client_notes (
     PRIMARY KEY (id),
     CONSTRAINT fk_client_notes_client FOREIGN KEY (client_id, firm_id) REFERENCES clients (id, firm_id) ON DELETE CASCADE,
     CONSTRAINT fk_client_notes_author FOREIGN KEY (author_id, firm_id) REFERENCES users (id, firm_id)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX ix_client_notes_client ON client_notes (firm_id, client_id, created_at);
 
@@ -115,7 +116,7 @@ CREATE TABLE audit_logs (
     PRIMARY KEY (id),
     CONSTRAINT fk_audit_logs_firm FOREIGN KEY (firm_id) REFERENCES firms (id),
     CONSTRAINT fk_audit_logs_actor FOREIGN KEY (actor_user_id, firm_id) REFERENCES users (id, firm_id)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 CREATE INDEX ix_audit_logs_firm_created ON audit_logs (firm_id, created_at);
 CREATE INDEX ix_audit_logs_firm_entity ON audit_logs (firm_id, entity_type, entity_id);

@@ -2,7 +2,7 @@
 
 A secure web app where many independent firms each manage their own clients, team, notes and audit history. Each firm's data is strictly isolated on the server.
 
-**Stack:** React + TypeScript (frontend) · Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA / Hibernate, Maven (backend) · MySQL 8 (database).
+**Stack:** React + TypeScript (frontend) · Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA / Hibernate, Maven (backend) · MySQL (database; XAMPP's MariaDB locally, MySQL 8 in production).
 
 ## Features
 
@@ -16,47 +16,104 @@ A secure web app where many independent firms each manage their own clients, tea
 - **Audit log.** Client create, update and delete are recorded with who, what, which record and when. The log is append-only and Admin-only.
 - **Responsive UI.** Works on desktop and mobile, with loading, error and success states.
 
-## Repository layout
+## Folder structure
+
+The frontend, backend and database are kept in separate top-level folders.
 
 ```
-backend/     Spring Boot API (also serves the built React app in production)
-frontend/    React + TypeScript app (Vite)
-e2e/         Optional browser run-through of the 8 acceptance tests
-docs/        Architecture, API, security, multi-tenancy, testing, deployment
-Dockerfile   Production image (frontend + backend in one container)
-docker-compose.yml   Local MySQL for development
-.do/app.yaml DigitalOcean App Platform spec (Sydney)
-.github/workflows/ci.yml   Build + full test suite on every push
+CSE391-PROJECT/
+├── frontend/            React + TypeScript app (Vite)
+│   └── src/
+│       ├── api/         typed API client (fetch, CSRF, errors)
+│       ├── auth/        signed-in user + route guards
+│       ├── components/  reusable UI pieces
+│       ├── hooks/       loading / error state helpers
+│       ├── pages/       one file per screen
+│       └── utils/
+├── backend/             Spring Boot API (Java 21, Maven)
+│   ├── mvnw, mvnw.cmd   Maven wrapper (no Maven install needed)
+│   └── src/main/java/com/clientapp/
+│       ├── config/  controller/  dto/  entity/  exception/
+│       ├── repository/  security/  service/  validation/
+│   └── src/test/java/   integration tests
+├── database/            MySQL / MariaDB
+│   ├── migrations/      V1, V2 ... applied automatically by the backend (Flyway)
+│   ├── schema.sql       whole schema in one file, for phpMyAdmin import
+│   ├── seed.sql         optional demo data
+│   └── README.md
+├── docs/                architecture, API, security, multi-tenancy, testing, deployment
+├── e2e/                 optional browser run-through of the 8 acceptance tests
+├── Dockerfile, docker-compose.yml, .do/app.yaml, .github/workflows/ci.yml
+└── .env.example         list of settings (environment variables)
 ```
 
-## Run locally
+## Run locally with XAMPP (Windows)
 
-Requirements: Java 21, Maven 3.9+, Node 22+, Docker (for MySQL and the tests).
+### What you need to install once
 
-```bash
-# 1. Database
-docker compose up -d mysql
+| Tool | Why | Check it works |
+|---|---|---|
+| [XAMPP](https://www.apachefriends.org/) | MySQL (MariaDB) database and phpMyAdmin | XAMPP Control Panel opens |
+| [Java 21 JDK](https://adoptium.net/) (Temurin 21) | Runs the backend | `java -version` shows 21 |
+| [Node.js 22 LTS](https://nodejs.org/) | Builds and runs the frontend | `node -v` shows v22 or newer |
 
-# 2. Backend on http://localhost:8080 (creates tables automatically with Flyway)
+Maven is **not** needed: the backend folder includes the Maven wrapper (`mvnw.cmd`), which downloads Maven on first use.
+
+### Step 1: Start the database
+
+1. Open the **XAMPP Control Panel** and click **Start** next to **MySQL**. Apache is only needed if you want phpMyAdmin.
+2. Choose **one** of these:
+   - **Automatic (easiest):** do nothing more. The backend creates the `clientapp` database and all tables when it starts.
+   - **phpMyAdmin:** start Apache too, open http://localhost/phpmyadmin, go to **Import**, choose `database/schema.sql` and click **Go**. You can also import `database/seed.sql` for demo data. All demo logins use the password `Password123`: `admin@harbour.test`, `member@harbour.test` and `admin@bondi.test`.
+
+The backend's defaults match a fresh XAMPP install (`localhost:3306`, user `root`, empty password), so no settings are needed. If your MySQL `root` user has a password, set it first in the same terminal as Step 2:
+
+```bat
+set DB_PASSWORD=your-password
+```
+
+### Step 2: Start the backend (terminal 1)
+
+```bat
 cd backend
-mvn spring-boot:run
+mvnw.cmd spring-boot:run
+```
 
-# 3. Frontend on http://localhost:5173 (forwards /api to the backend)
+Wait for `Started ClientAppApplication`. The API is now on http://localhost:8080. The first run takes a few minutes while it downloads dependencies.
+
+### Step 3: Start the frontend (terminal 2)
+
+```bat
 cd frontend
-npm ci
+npm install
 npm run dev
 ```
 
-Open http://localhost:5173 and create a firm. In development, invitation emails are not sent. The Team page shows the invitation link instead, and the backend log prints it.
+Open **http://localhost:5173**. Create a firm or sign in with a demo login.
+
+In local development, invitation emails are not sent. When you invite someone on the **Team** page, the invitation link appears on the screen instead, and it is also printed in the backend terminal.
+
+### Common problems
+
+| Problem | Fix |
+|---|---|
+| `Access denied for user 'root'` | Your MySQL root user has a password: `set DB_PASSWORD=...` before `mvnw.cmd spring-boot:run`. |
+| `Communications link failure` | MySQL is not started in XAMPP, or it uses another port. Set `DB_URL=jdbc:mariadb://localhost:3307/clientapp?createDatabaseIfNotExist=true` with your port. |
+| Port 8080 already in use | XAMPP's Tomcat or another program uses 8080. Stop it, or `set PORT=8081` and change the port in `frontend/vite.config.ts`. |
+| `java` is not recognised | Install Java 21 and reopen the terminal. |
+
+### macOS / Linux
+
+The steps are the same. Use `./mvnw spring-boot:run` instead of `mvnw.cmd`, and `export DB_PASSWORD=...` instead of `set`. Without XAMPP, `docker compose up -d mysql` starts a MariaDB with the same defaults.
 
 ## Tests
 
 ```bash
-cd backend && mvn verify     # 32 integration tests on a real MySQL (Testcontainers)
-cd frontend && npm run build # strict TypeScript check + production build
+cd backend && mvnw.cmd verify    # 32 integration tests on a real database (needs Docker Desktop)
+cd frontend && npm run build     # strict TypeScript check + production build
 ```
 
-See [docs/TESTING.md](docs/TESTING.md) for what each test covers and how each of the 8 acceptance tests is verified.
+The tests run on MySQL 8.4, MariaDB 10.11 and MariaDB 10.4. See [docs/TESTING.md](docs/TESTING.md) for what each test covers and how each of the 8 acceptance tests is verified.
 
 ## Build for production
 
@@ -65,7 +122,7 @@ docker build -t client-app .
 docker run -p 8080:8080 --env-file .env client-app
 ```
 
-Or build without Docker: run `npm run build` in `frontend/`, then `mvn package` in `backend/`. The React build is packed into `backend/target/backend-1.0.0.jar`.
+Without Docker, run `npm run build` in `frontend/`, then `mvnw.cmd package` in `backend/`. The React build and the database migrations are packed into `backend/target/backend-1.0.0.jar`. Then run `java -jar backend/target/backend-1.0.0.jar` and open http://localhost:8080.
 
 All configuration comes from environment variables. Copy `.env.example` to `.env` and fill it in. **Never commit `.env`.**
 
@@ -81,6 +138,7 @@ Deployment to an Australian region with HTTPS and daily database backups is cove
 | [docs/MULTI_TENANCY.md](docs/MULTI_TENANCY.md) | How firm data is isolated, and how that is tested |
 | [docs/TESTING.md](docs/TESTING.md) | Test suites, results, manual acceptance checklist |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Hosting (Sydney), HTTPS, backups, environment variables, security checklist |
+| [database/README.md](database/README.md) | Tables, schema files, demo data, how to change the schema |
 | [docs/FILES.md](docs/FILES.md) | Record of every file created |
 
 ## Out of scope

@@ -14,7 +14,7 @@ Spring Boot 4.2 (Java 21)
    │                               └─ @TenantId filter adds `firm_id = ?` automatically
    └─ Spring Session JDBC ─ sessions stored in MySQL
    ▼
-MySQL 8 (Flyway migrations, InnoDB, utf8mb4)
+MySQL 8 / MariaDB (XAMPP) (Flyway migrations, InnoDB, utf8mb4)
 ```
 
 In production the React build is packaged inside the Spring Boot JAR and served from the same origin. That means no CORS is needed and cookies stay first-party.
@@ -24,7 +24,7 @@ In production the React build is packaged inside the Spring Boot JAR and served 
 | Frontend | React 19, TypeScript (strict), React Router, Vite (build tool) |
 | Backend | Java 21, Spring Boot 4.2, Spring Security 7, Spring Data JPA / Hibernate 7, Maven |
 | Sessions | Spring Session JDBC (MySQL) |
-| Database | MySQL 8.4, Flyway migrations |
+| Database | MySQL 8 or MariaDB 10.4+ (XAMPP), Flyway migrations from `database/migrations/` |
 | Email | Spring Mail (any SMTP provider) |
 | Tests | JUnit 5, Testcontainers (real MySQL), Playwright (browser run-through) |
 
@@ -147,7 +147,7 @@ erDiagram
     }
 ```
 
-The exact DDL is in `backend/src/main/resources/db/migration/V1__initial_schema.sql`. Spring Session tables are in `V2__spring_session.sql`.
+The exact DDL is in `database/migrations/V1__initial_schema.sql`, and the Spring Session tables are in `V2__spring_session.sql`. `database/schema.sql` combines both for a one-click phpMyAdmin import. See [database/README.md](../database/README.md).
 
 ### Keys, constraints and indexes
 

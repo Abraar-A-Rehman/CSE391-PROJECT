@@ -61,7 +61,7 @@ Check current prices on DigitalOcean's pricing page before choosing sizes; a 1 G
 
 ```bash
 cd frontend && npm ci && npm run build && cd ..
-cd backend && mvn -B -DskipTests package
+cd backend && ./mvnw -B -DskipTests package
 # copy backend/target/backend-1.0.0.jar to the server
 export SPRING_PROFILES_ACTIVE=prod DB_URL=… DB_USERNAME=… DB_PASSWORD=… APP_BASE_URL=… MAIL_HOST=… MAIL_FROM=…
 java -jar backend-1.0.0.jar
@@ -86,8 +86,8 @@ Put a reverse proxy with TLS (e.g. Caddy or nginx + Let's Encrypt) in front. It 
 | Variable | Required in prod | Default (dev) | Purpose |
 |---|---|---|---|
 | `SPRING_PROFILES_ACTIVE` | yes (`prod`) | – | Production settings |
-| `DB_URL` | yes | local MySQL | JDBC URL |
-| `DB_USERNAME`, `DB_PASSWORD` | yes | `clientapp` | DB credentials |
+| `DB_URL` | yes | `jdbc:mariadb://localhost:3306/clientapp?createDatabaseIfNotExist=true` (XAMPP) | JDBC URL: `jdbc:mysql://…` for MySQL 8, `jdbc:mariadb://…` for MariaDB |
+| `DB_USERNAME`, `DB_PASSWORD` | yes | `root` / empty (XAMPP) | DB credentials |
 | `APP_BASE_URL` | yes | `http://localhost:5173` | Used in invitation links |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | yes | none (links logged) | SMTP |
 | `PORT` | no | 8080 | HTTP port |

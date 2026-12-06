@@ -21,6 +21,10 @@ jobs:
 
   backend:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # MySQL 8.4 for production, MariaDB 10.11 for local XAMPP
+        db: ["mysql:8.4", "mariadb:10.11"]
     defaults:
       run:
         working-directory: backend
@@ -31,5 +35,5 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
-      # Integration tests start MySQL 8.4 in Docker via Testcontainers (Docker is available on GitHub runners).
-      - run: mvn -B verify
+      # Integration tests start the database in Docker via Testcontainers (Docker is available on GitHub runners).
+      - run: ./mvnw -B verify -Dtest.db=${{ matrix.db }}

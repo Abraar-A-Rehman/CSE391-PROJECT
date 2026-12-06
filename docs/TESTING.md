@@ -4,21 +4,27 @@
 
 | Suite | Count | Result |
 |---|---|---|
-| Backend integration tests (JUnit + Testcontainers MySQL 8.4) | 32 | all pass |
+| Backend integration tests (JUnit + Testcontainers) on MySQL 8.4, MariaDB 10.11 and MariaDB 10.4 | 32 × 3 | all pass |
 | Browser run-through of the 8 acceptance tests (Playwright + Chrome) | 8 scenarios + extras | all pass, no console errors |
 | Frontend type check + production build (`tsc` strict) | – | pass |
 | Production Docker image, `prod` profile against MySQL | – | starts, health UP, Secure/HttpOnly cookie, HSTS |
+| phpMyAdmin path: import `database/schema.sql` + `seed.sql` on MariaDB 10.11, then start backend | – | backend adopts the tables, demo logins work, firms isolated |
+| Browser run-through on MariaDB 10.11 | 8 scenarios | all pass |
 
 ## 1. Backend integration tests
 
-The tests start the **whole application** on a random port against a **real MySQL 8.4** in Docker. Each test uses `TestDevice`, a small HTTP client with its own cookie jar, so two `TestDevice`s behave like two browsers. Requests go through real cookies, CSRF tokens and Spring Security, not mocks.
+The tests start the **whole application** on a random port against a **real database** in Docker: MySQL 8.4 by default, or MariaDB (what XAMPP ships) with `-Dtest.db=mariadb:10.11`. Each test uses `TestDevice`, a small HTTP client with its own cookie jar, so two `TestDevice`s behave like two browsers. Requests go through real cookies, CSRF tokens and Spring Security, not mocks.
 
 Requirements: Java 21, Maven, Docker running.
 
 ```bash
 cd backend
-mvn verify
+./mvnw verify                          # MySQL 8.4
+./mvnw verify -Dtest.db=mariadb:10.11  # MariaDB, as in current XAMPP
+./mvnw verify -Dtest.db=mariadb:10.4   # MariaDB, as in older XAMPP
 ```
+
+On Windows use `mvnw.cmd` instead of `./mvnw`.
 
 | Test class | What it proves | Acceptance test |
 |---|---|---|
@@ -35,10 +41,10 @@ mvn verify
 `e2e/acceptance.mjs` drives Chrome through all 8 scenarios against a running server with an empty database, and saves screenshots.
 
 ```bash
-# terminal 1: empty database + app serving the built frontend
-docker compose up -d mysql
+# terminal 1: start XAMPP MySQL (or `docker compose up -d mysql`) with no `clientapp` database yet,
+# then run the app with the built frontend
 cd frontend && npm ci && npm run build && cd ..
-cd backend && mvn -DskipTests package && APP_BASE_URL=http://localhost:8080 java -jar target/backend-1.0.0.jar
+cd backend && ./mvnw -DskipTests package && APP_BASE_URL=http://localhost:8080 java -jar target/backend-1.0.0.jar
 
 # terminal 2
 cd e2e && npm install

@@ -11,12 +11,16 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.testcontainers.containers.JdbcDatabaseContainer;
+import org.testcontainers.mariadb.MariaDBContainer;
 import org.testcontainers.mysql.MySQLContainer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Starts the full application against a real MySQL 8.4 in Docker (Testcontainers).
+ * Starts the full application against a real database in Docker (Testcontainers).
+ * Default: MySQL 8.4. Run with {@code -Dtest.db=mariadb:10.11} (or mariadb:10.4) to test
+ * against MariaDB, which is what XAMPP ships.
  * Tests talk to it over real HTTP with cookies and CSRF, like a browser.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -24,10 +28,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 public abstract class IntegrationTestBase {
 
     @ServiceConnection
-    static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4");
+    static final JdbcDatabaseContainer<?> DATABASE = createDatabase(System.getProperty("test.db", "mysql:8.4"));
 
     static {
-        MYSQL.start();
+        DATABASE.start();
+    }
+
+    private static JdbcDatabaseContainer<?> createDatabase(String image) {
+        return image.startsWith("mariadb") ? new MariaDBContainer(image) : new MySQLContainer(image);
     }
 
     public static final String PASSWORD = "Password123";

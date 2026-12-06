@@ -1,12 +1,14 @@
 # All sensitive or environment-specific values come from environment variables.
-# Defaults below are safe for local development only.
+# Defaults below are for local development with XAMPP (MySQL/MariaDB on localhost:3306,
+# user "root" with an empty password). Never use these defaults in production.
 spring:
   application:
     name: client-app
   datasource:
-    url: ${DB_URL:jdbc:mysql://localhost:3306/clientapp?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
-    username: ${DB_USERNAME:clientapp}
-    password: ${DB_PASSWORD:clientapp}
+    # XAMPP ships MariaDB, so the default uses the MariaDB driver. For MySQL 8 use jdbc:mysql://...
+    url: ${DB_URL:jdbc:mariadb://localhost:3306/clientapp?createDatabaseIfNotExist=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
   jpa:
     open-in-view: false
     hibernate:
@@ -17,6 +19,10 @@ spring:
         default_batch_fetch_size: 50
   flyway:
     enabled: true
+    # If the tables were created by importing database/schema.sql in phpMyAdmin,
+    # Flyway records that as version 2 and only applies newer migrations.
+    baseline-on-migrate: true
+    baseline-version: 2
   session:
     timeout: ${SESSION_TIMEOUT:7d}
     jdbc:

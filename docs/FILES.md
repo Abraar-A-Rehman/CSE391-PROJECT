@@ -10,6 +10,9 @@ The project was built from scratch, because there was no existing frontend or ba
 .gitignore
 Dockerfile
 README.md
+backend/.mvn/wrapper/maven-wrapper.properties
+backend/mvnw
+backend/mvnw.cmd
 backend/pom.xml
 backend/src/main/java/com/clientapp/ClientAppApplication.java
 backend/src/main/java/com/clientapp/config/AppProperties.java
@@ -79,8 +82,6 @@ backend/src/main/java/com/clientapp/validation/ValidTags.java
 backend/src/main/java/com/clientapp/validation/ValidTagsValidator.java
 backend/src/main/resources/application-prod.yml
 backend/src/main/resources/application.yml
-backend/src/main/resources/db/migration/V1__initial_schema.sql
-backend/src/main/resources/db/migration/V2__spring_session.sql
 backend/src/test/java/com/clientapp/AuditLogTest.java
 backend/src/test/java/com/clientapp/AuthenticationTest.java
 backend/src/test/java/com/clientapp/ClientManagementTest.java
@@ -91,6 +92,11 @@ backend/src/test/java/com/clientapp/TenantIsolationTest.java
 backend/src/test/java/com/clientapp/support/IntegrationTestBase.java
 backend/src/test/java/com/clientapp/support/TestDevice.java
 backend/src/test/resources/application-test.yml
+database/README.md
+database/migrations/V1__initial_schema.sql
+database/migrations/V2__spring_session.sql
+database/schema.sql
+database/seed.sql
 docker-compose.yml
 docs/API.md
 docs/ARCHITECTURE.md

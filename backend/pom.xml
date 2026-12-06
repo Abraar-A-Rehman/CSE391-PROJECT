@@ -28,6 +28,9 @@
         <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-mail</artifactId></dependency>
         <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-actuator</artifactId></dependency>
         <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-mysql</artifactId></dependency>
+        <!-- JDBC drivers: MariaDB driver for XAMPP (jdbc:mariadb://...), MySQL driver for MySQL 8 (jdbc:mysql://...).
+             The URL prefix in DB_URL decides which one is used. -->
+        <dependency><groupId>org.mariadb.jdbc</groupId><artifactId>mariadb-java-client</artifactId><scope>runtime</scope></dependency>
         <dependency><groupId>com.mysql</groupId><artifactId>mysql-connector-j</artifactId><scope>runtime</scope></dependency>
 
         <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-webmvc-test</artifactId><scope>test</scope></dependency>
@@ -35,6 +38,7 @@
         <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-testcontainers</artifactId><scope>test</scope></dependency>
         <dependency><groupId>org.testcontainers</groupId><artifactId>testcontainers-junit-jupiter</artifactId><scope>test</scope></dependency>
         <dependency><groupId>org.testcontainers</groupId><artifactId>testcontainers-mysql</artifactId><scope>test</scope></dependency>
+        <dependency><groupId>org.testcontainers</groupId><artifactId>testcontainers-mariadb</artifactId><scope>test</scope></dependency>
     </dependencies>
 
     <build>
@@ -44,6 +48,12 @@
             </resource>
             <!-- The React production build (frontend/dist), if present, is served by Spring Boot
                  from the same origin. Run `npm run build` in frontend/ before `mvn package`. -->
+            <!-- Database migrations live in the top-level database/ folder (single source of truth).
+                 They are copied into the JAR so Flyway can apply them on start-up. -->
+            <resource>
+                <directory>${project.basedir}/../database/migrations</directory>
+                <targetPath>db/migration</targetPath>
+            </resource>
             <resource>
                 <directory>${project.basedir}/../frontend/dist</directory>
                 <targetPath>static</targetPath>
