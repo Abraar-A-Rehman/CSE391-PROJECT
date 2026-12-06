@@ -1,0 +1,39 @@
+# DigitalOcean App Platform spec (Sydney region). Create the app with:
+#   doctl apps create --spec .do/app.yaml
+# Replace <owner>/<repo>, then set the SECRET values in the DigitalOcean control panel.
+name: client-manager
+region: syd
+services:
+  - name: web
+    github:
+      repo: <owner>/<repo>
+      branch: main
+      deploy_on_push: true
+    dockerfile_path: Dockerfile
+    http_port: 8080
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-1gb
+    health_check:
+      http_path: /actuator/health
+      initial_delay_seconds: 60
+    envs:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: APP_BASE_URL
+        value: ${APP_URL}
+      - key: DB_URL
+        type: SECRET
+      - key: DB_USERNAME
+        type: SECRET
+      - key: DB_PASSWORD
+        type: SECRET
+      - key: MAIL_HOST
+        type: SECRET
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USERNAME
+        type: SECRET
+      - key: MAIL_PASSWORD
+        type: SECRET
+      - key: MAIL_FROM
+        type: SECRET

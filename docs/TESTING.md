@@ -1,0 +1,81 @@
+# Testing
+
+## Summary of results (6 Dec 2026)
+
+| Suite | Count | Result |
+|---|---|---|
+| Backend integration tests (JUnit + Testcontainers MySQL 8.4) | 32 | all pass |
+| Browser run-through of the 8 acceptance tests (Playwright + Chrome) | 8 scenarios + extras | all pass, no console errors |
+| Frontend type check + production build (`tsc` strict) | – | pass |
+| Production Docker image, `prod` profile against MySQL | – | starts, health UP, Secure/HttpOnly cookie, HSTS |
+
+## 1. Backend integration tests
+
+The tests start the **whole application** on a random port against a **real MySQL 8.4** in Docker. Each test uses `TestDevice`, a small HTTP client with its own cookie jar, so two `TestDevice`s behave like two browsers. Requests go through real cookies, CSRF tokens and Spring Security, not mocks.
+
+Requirements: Java 21, Maven, Docker running.
+
+```bash
+cd backend
+mvn verify
+```
+
+| Test class | What it proves | Acceptance test |
+|---|---|---|
+| `AuthenticationTest` | Firm registration creates an ADMIN in the new firm; BCrypt hash stored, never returned; duplicate email 409; validation errors; login/logout; protected endpoints 401; generic login errors; lockout 429; CSRF required; new session id on login; sessions stored in MySQL; list/revoke other devices | **Test 1** |
+| `ClientManagementTest` | Create with all fields; persisted; update with optimistic locking (409 on stale); delete; validation; search by name and by company (case-insensitive, wildcards literal); status and tag filters | **Test 2, Test 4** |
+| `NotesTest` | Author and timestamp set by server (spoofed values ignored); notes shared in firm, newest first; only author/admin can delete; empty note rejected | **Test 3** |
+| `SynchronizationTest` | Admin on device A, same admin on device B and a member on device C see each other's creates, updates, notes and deletes; sessions live in MySQL | **Test 5** |
+| `InvitationAndRoleTest` | Invite → preview → accept; only token hash stored; member can use clients; member gets 403 on users, audit, invitations; token single-use; expired 410; revoked 404; role change/disable ends sessions; can't change self | **Test 6** |
+| `TenantIsolationTest` | Firm A gets 404 on every read/write of Firm B's clients, notes, users, invitations; lists, search, tags and audit never leak; `firmId` in body/query ignored; Hibernate filter hides other firms even on `findById`; MySQL rejects a cross-firm note | **Test 7 (mandatory)** |
+| `AuditLogTest` | Delete recorded with user, action, record id/name, timestamp; create/update recorded with field changes; audit can't be modified via API; members can't read audit | **Test 8** |
+
+## 2. Browser acceptance run-through
+
+`e2e/acceptance.mjs` drives Chrome through all 8 scenarios against a running server with an empty database, and saves screenshots.
+
+```bash
+# terminal 1: empty database + app serving the built frontend
+docker compose up -d mysql
+cd frontend && npm ci && npm run build && cd ..
+cd backend && mvn -DskipTests package && APP_BASE_URL=http://localhost:8080 java -jar target/backend-1.0.0.jar
+
+# terminal 2
+cd e2e && npm install
+CHROME_PATH="/path/to/chrome" node acceptance.mjs
+```
+
+Output from the last run:
+
+```
+✓ validation error shown for weak password
+✓ TEST 1 firm registered, admin signed in
+✓ TEST 2 client created
+✓ TEST 3 note added with author/time: Alice Admin | Dec 6, 2026, 1:56 PM
+✓ TEST 4 search by name and company works
+✓ TEST 5 change on device 2 visible on device 1
+✓ TEST 6 member joined, sees clients, blocked from admin pages and API (403)
+✓ TEST 7 other firm gets 404 for firm 1 client
+✓ TEST 8 audit row: … Mia Member mia@harbour.test Deleted client John Smith #1
+✓ account page shows 2 signed-in devices
+✓ revoked device redirected to login
+✓ mobile layout rendered
+console errors: []
+```
+
+## 3. Manual checklist for a new deployment
+
+Use two different browsers (or one normal + one private window) and a phone.
+
+1. Register a firm → you land on an empty client list as Admin.
+2. Add a client with every field → open it, check every field.
+3. Add a note → your name and the current time appear.
+4. Search by part of a name, then by part of a company.
+5. Sign in on the phone → the same client and note are there; add a note on the phone and refresh the desktop.
+6. Team → invite a second email → open the email link in the private window → accept → the new member sees clients but no Team / Audit links; opening `/audit` sends them back to Clients.
+7. Register a second firm in another browser → its client list is empty; paste the first firm's client URL → "Client not found".
+8. Delete a client as the member → as Admin, open Audit log → the deletion shows the member, the client name/id and the time.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs the frontend build and `mvn verify` (including all integration tests with Testcontainers) on every push and pull request.

@@ -1,0 +1,81 @@
+# All sensitive or environment-specific values come from environment variables.
+# Defaults below are safe for local development only.
+spring:
+  application:
+    name: client-app
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/clientapp?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USERNAME:clientapp}
+    password: ${DB_PASSWORD:clientapp}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+        default_batch_fetch_size: 50
+  flyway:
+    enabled: true
+  session:
+    timeout: ${SESSION_TIMEOUT:7d}
+    jdbc:
+      initialize-schema: never
+      cleanup-cron: "0 */15 * * * *"
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:true}
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+  error:
+    include-stacktrace: never
+    include-message: never
+  servlet:
+    session:
+      timeout: ${SESSION_TIMEOUT:7d}
+      cookie:
+        name: CLIENTAPP_SESSION
+        http-only: true
+        secure: ${COOKIE_SECURE:false}
+        same-site: lax
+        max-age: ${SESSION_TIMEOUT:7d}
+
+management:
+  health:
+    # An unreachable SMTP server must not mark the whole app as down.
+    mail:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  base-url: ${APP_BASE_URL:http://localhost:5173}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+  mail:
+    from: ${MAIL_FROM:no-reply@localhost}
+    required: ${MAIL_REQUIRED:false}
+  security:
+    max-failed-logins: ${MAX_FAILED_LOGINS:5}
+    lockout-duration: ${LOCKOUT_DURATION:15m}
+  invitations:
+    validity: ${INVITATION_VALIDITY:72h}
+
+logging:
+  level:
+    root: INFO

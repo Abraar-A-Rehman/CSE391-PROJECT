@@ -1,0 +1,185 @@
+import { useState, type FormEvent } from 'react'
+import { invitationsApi, usersApi } from '../api/endpoints'
+import { ROLES, type Role } from '../api/types'
+import { useCurrentUser } from '../auth/AuthContext'
+import { ConfirmButton } from '../components/ConfirmButton'
+import { ErrorBanner, Spinner, SuccessBanner } from '../components/Feedback'
+import { Field } from '../components/Field'
+import { useAsync, useMutation } from '../hooks/useAsync'
+import { formatDate, formatDateTime, roleLabel } from '../utils/format'
+
+/** Admin only: firm users and invitations. */
+export function TeamPage() {
+  const me = useCurrentUser()
+  const users = useAsync(() => usersApi.list(), [])
+  const invitations = useAsync(() => invitationsApi.list(), [])
+  const [email, setEmail] = useState('')
+  const [role, setRole] = useState<Role>('MEMBER')
+  const [success, setSuccess] = useState<string | null>(null)
+  const [devLink, setDevLink] = useState<string | null>(null)
+
+  const invite = useMutation(invitationsApi.create)
+  const revoke = useMutation(invitationsApi.revoke)
+  const changeRole = useMutation(usersApi.changeRole)
+  const changeStatus = useMutation(usersApi.changeStatus)
+  const inviteErrors = invite.error?.fieldMap ?? {}
+  const userError = changeRole.error ?? changeStatus.error
+
+  const submitInvite = async (e: FormEvent) => {
+    e.preventDefault()
+    setSuccess(null)
+    setDevLink(null)
+    const result = await invite.run(email, role)
+    if (result) {
+      setSuccess(result.emailSent ? `Invitation sent to ${result.invitation.email}.` : `Invitation created for ${result.invitation.email}.`)
+      setDevLink(result.acceptUrl)
+      setEmail('')
+      invitations.reload()
+    }
+  }
+
+  return (
+    <section>
+      <h1>Team</h1>
+
+      <div className="card">
+        <h2>Invite someone</h2>
+        <form className="inline-form" onSubmit={submitInvite} noValidate>
+          <Field label="Email" htmlFor="invite-email" error={inviteErrors.email}>
+            <input id="invite-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+          <Field label="Role" htmlFor="invite-role">
+            <select id="invite-role" value={role} onChange={(e) => setRole(e.target.value === 'ADMIN' ? 'ADMIN' : 'MEMBER')}>
+              {ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {roleLabel(r)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <button type="submit" className="btn btn-primary" disabled={invite.pending}>
+            {invite.pending ? 'Sending…' : 'Send invitation'}
+          </button>
+        </form>
+        <ErrorBanner error={invite.error} />
+        <SuccessBanner message={success} />
+        {devLink && (
+          <div className="alert alert-info">
+            Email is not configured on this server (development mode). Share this link manually:{' '}
+            <code className="break">{devLink}</code>
+          </div>
+        )}
+      </div>
+
+      <div className="card">
+        <h2>Pending invitations</h2>
+        <ErrorBanner error={invitations.error ?? revoke.error} onRetry={invitations.reload} />
+        {invitations.loading && !invitations.data && <Spinner />}
+        {invitations.data && invitations.data.length === 0 && <p className="muted">No pending invitations.</p>}
+        {invitations.data && invitations.data.length > 0 && (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th className="hide-sm">Invited by</th>
+                  <th>Expires</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {invitations.data.map((i) => (
+                  <tr key={i.id}>
+                    <td>{i.email}</td>
+                    <td>{roleLabel(i.role)}</td>
+                    <td className="hide-sm">{i.invitedBy}</td>
+                    <td>{formatDateTime(i.expiresAt)}</td>
+                    <td>
+                      <ConfirmButton
+                        label="Revoke"
+                        className="btn btn-small"
+                        confirmLabel="Revoke?"
+                        onConfirm={async () => {
+                          await revoke.run(i.id)
+                          invitations.reload()
+                        }}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <div className="card">
+        <h2>Users</h2>
+        <ErrorBanner error={users.error ?? userError} onRetry={users.error ? users.reload : undefined} />
+        {users.loading && !users.data && <Spinner />}
+        {users.data && (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th className="hide-sm">Email</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th className="hide-sm">Joined</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.data.map((u) => {
+                  const self = u.id === me.id
+                  return (
+                    <tr key={u.id}>
+                      <td>
+                        {u.fullName}
+                        {self && <span className="muted"> (you)</span>}
+                      </td>
+                      <td className="hide-sm">{u.email}</td>
+                      <td>
+                        <select
+                          aria-label={`Role for ${u.fullName}`}
+                          value={u.role}
+                          disabled={self || changeRole.pending}
+                          onChange={async (e) => {
+                            const updated = await changeRole.run(u.id, e.target.value === 'ADMIN' ? 'ADMIN' : 'MEMBER')
+                            if (updated) users.reload()
+                          }}
+                        >
+                          {ROLES.map((r) => (
+                            <option key={r} value={r}>
+                              {roleLabel(r)}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-small"
+                          disabled={self || changeStatus.pending}
+                          onClick={async () => {
+                            const updated = await changeStatus.run(u.id, !u.enabled)
+                            if (updated) users.reload()
+                          }}
+                        >
+                          {u.enabled ? 'Active · Disable' : 'Disabled · Enable'}
+                        </button>
+                      </td>
+                      <td className="hide-sm">{formatDate(u.createdAt)}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="muted small">Changing a role or disabling a user signs them out on all devices.</p>
+      </div>
+    </section>
+  )
+}

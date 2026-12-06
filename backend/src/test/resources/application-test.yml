@@ -1,0 +1,11 @@
+app:
+  base-url: http://localhost:5173
+  security:
+    max-failed-logins: 3
+    lockout-duration: 5m
+spring:
+  mail:
+    host: ""
+logging:
+  level:
+    org.springframework.security: WARN

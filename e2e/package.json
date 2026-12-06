@@ -1,0 +1,8 @@
+{
+  "name": "client-app-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser run-through of the 8 acceptance tests (test tooling only, not part of the app).",
+  "scripts": { "test": "node acceptance.mjs" },
+  "devDependencies": { "playwright-core": "^1.65.2" }
+}
