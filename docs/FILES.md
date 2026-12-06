@@ -93,6 +93,7 @@ backend/src/test/java/com/clientapp/support/IntegrationTestBase.java
 backend/src/test/java/com/clientapp/support/TestDevice.java
 backend/src/test/resources/application-test.yml
 database/README.md
+database/er-diagram.png
 database/migrations/V1__initial_schema.sql
 database/migrations/V2__spring_session.sql
 database/schema.sql

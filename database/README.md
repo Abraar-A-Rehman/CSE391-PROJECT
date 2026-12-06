@@ -8,6 +8,7 @@ Everything about the database lives in this folder.
 | `migrations/V2__spring_session.sql` | Tables that store login sessions (Spring Session). |
 | `schema.sql` | V1 + V2 in one file, with `CREATE DATABASE`. Import it in phpMyAdmin. |
 | `seed.sql` | Optional demo data: 2 firms, 3 users, 4 clients, notes and audit rows. |
+| `er-diagram.png` | Picture of all tables and how they connect (ER diagram). |
 
 The backend runs the files in `migrations/` automatically (with Flyway) the first time it starts, so importing `schema.sql` is optional. Use whichever way you prefer:
 
