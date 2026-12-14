@@ -6,12 +6,16 @@ import com.clientapp.dto.InvitationDtos.CreateInvitationRequest;
 import com.clientapp.dto.InvitationDtos.InvitationCreatedResponse;
 import com.clientapp.dto.InvitationDtos.InvitationPreview;
 import com.clientapp.dto.InvitationDtos.InvitationResponse;
+import com.clientapp.entity.Client;
 import com.clientapp.entity.Firm;
 import com.clientapp.entity.Invitation;
+import com.clientapp.entity.Role;
 import com.clientapp.entity.User;
+import com.clientapp.exception.BadRequestException;
 import com.clientapp.exception.ConflictException;
 import com.clientapp.exception.GoneException;
 import com.clientapp.exception.NotFoundException;
+import com.clientapp.repository.ClientRepository;
 import com.clientapp.repository.FirmRepository;
 import com.clientapp.repository.InvitationRepository;
 import com.clientapp.repository.UserRepository;
@@ -53,15 +57,18 @@ public class InvitationService {
     private final PasswordEncoder passwordEncoder;
     private final MailService mail;
     private final AppProperties props;
+    private final ClientRepository clients;
 
     public InvitationService(InvitationRepository invitations, UserRepository users, FirmRepository firms,
-                             PasswordEncoder passwordEncoder, MailService mail, AppProperties props) {
+                             PasswordEncoder passwordEncoder, MailService mail, AppProperties props,
+                             ClientRepository clients) {
         this.invitations = invitations;
         this.users = users;
         this.firms = firms;
         this.passwordEncoder = passwordEncoder;
         this.mail = mail;
         this.props = props;
+        this.clients = clients;
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -74,8 +81,30 @@ public class InvitationService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public InvitationCreatedResponse create(CreateInvitationRequest req) {
+        if (req.role() == Role.CLIENT) {
+            throw new BadRequestException("Invite client portal users from the client's page.");
+        }
+        return send(req.email(), req.role(), null, null);
+    }
+
+    /**
+     * Invites a contact of one client to the client portal (role CLIENT, linked to that client).
+     * Admins and Members may do this, like other client work.
+     */
+    @PreAuthorize("hasAnyRole('ADMIN', 'MEMBER')")
+    @Transactional
+    public InvitationCreatedResponse createClientPortalInvitation(Long clientId, String email) {
+        Client client = clients.findByIdAndFirmId(clientId, CurrentUser.firmId())
+                .orElseThrow(() -> new NotFoundException("Client not found."));
+        if (client.isArchived()) {
+            throw new ConflictException("This client is archived. Restore it before inviting portal users.");
+        }
+        return send(email, Role.CLIENT, client.getId(), client.getName());
+    }
+
+    private InvitationCreatedResponse send(String rawEmail, Role role, Long clientId, String clientName) {
         AppUserPrincipal me = CurrentUser.get();
-        String email = AuthService.normalizeEmail(req.email());
+        String email = AuthService.normalizeEmail(rawEmail);
         if (users.existsByEmail(email)) {
             throw new ConflictException("This email already has an account.");
         }
@@ -86,25 +115,29 @@ public class InvitationService {
                 .orElseThrow(() -> new NotFoundException("User not found"));
         String token = newToken();
         Duration validity = props.invitations().validity();
-        Invitation invitation = invitations.save(new Invitation(email, req.role(), sha256(token), inviter,
-                Instant.now().plus(validity)));
+        Instant expiresAt = Instant.now().plus(validity);
+        Invitation invitation = invitations.save(role == Role.CLIENT
+                ? Invitation.forClientPortal(email, clientId, sha256(token), inviter, expiresAt)
+                : new Invitation(email, role, sha256(token), inviter, expiresAt));
 
         Firm firm = firms.findById(me.getFirmId()).orElseThrow();
         String acceptUrl = props.baseUrl() + "/accept-invite?token=" + URLEncoder.encode(token, StandardCharsets.UTF_8);
+        String what = role == Role.CLIENT
+                ? "follow the progress of your cases (" + clientName + ") with " + firm.getName()
+                : "join " + firm.getName() + " on Client Manager as " + role.name().toLowerCase();
         String body = """
                 Hello,
 
-                %s has invited you to join %s on Client Manager as %s.
+                %s has invited you to %s.
 
                 Accept the invitation and set your password here:
                 %s
 
                 This link expires in %d hours and can be used once.
                 If you were not expecting this email, you can ignore it.
-                """.formatted(inviter.getFullName(), firm.getName(), req.role().name().toLowerCase(),
-                acceptUrl, validity.toHours());
-        boolean sent = mail.send(email, "You're invited to join " + firm.getName(), body);
-        // The link is only returned to the admin when email is not configured (local development).
+                """.formatted(inviter.getFullName(), what, acceptUrl, validity.toHours());
+        boolean sent = mail.send(email, "You're invited to " + firm.getName(), body);
+        // The link is only returned to the inviter when email is not configured (local development).
         return new InvitationCreatedResponse(InvitationResponse.from(invitation), sent, sent ? null : acceptUrl);
     }
 
@@ -131,8 +164,10 @@ public class InvitationService {
         if (users.existsByEmail(inv.getEmail())) {
             throw new ConflictException("This email already has an account.");
         }
-        User user = users.save(new User(inv.getFirmId(), inv.getEmail(),
-                passwordEncoder.encode(req.password()), req.fullName().trim(), inv.getRole()));
+        String hash = passwordEncoder.encode(req.password());
+        User user = users.save(inv.getRole() == Role.CLIENT
+                ? User.clientPortalUser(inv.getFirmId(), inv.getEmail(), hash, req.fullName().trim(), inv.getClientId())
+                : new User(inv.getFirmId(), inv.getEmail(), hash, req.fullName().trim(), inv.getRole()));
         inv.markAccepted();
         return AppUserPrincipal.forAuthentication(user);
     }

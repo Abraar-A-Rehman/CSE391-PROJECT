@@ -29,8 +29,14 @@ export function Layout() {
             <NavLink to="/clients" onClick={close}>
               Clients
             </NavLink>
+            <NavLink to="/cases" onClick={close}>
+              Cases
+            </NavLink>
             {user.role === 'ADMIN' && (
               <>
+                <NavLink to="/case-types" onClick={close}>
+                  Case types
+                </NavLink>
                 <NavLink to="/team" onClick={close}>
                   Team
                 </NavLink>

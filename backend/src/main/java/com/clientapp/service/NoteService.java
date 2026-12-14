@@ -2,9 +2,11 @@ package com.clientapp.service;
 
 import com.clientapp.dto.NoteDtos.CreateNoteRequest;
 import com.clientapp.dto.NoteDtos.NoteResponse;
+import com.clientapp.entity.Client;
 import com.clientapp.entity.ClientNote;
 import com.clientapp.entity.Role;
 import com.clientapp.entity.User;
+import com.clientapp.exception.ConflictException;
 import com.clientapp.exception.ForbiddenException;
 import com.clientapp.exception.NotFoundException;
 import com.clientapp.repository.ClientNoteRepository;
@@ -41,7 +43,11 @@ public class NoteService {
     @Transactional
     public NoteResponse add(Long clientId, CreateNoteRequest req) {
         AppUserPrincipal me = CurrentUser.get();
-        requireClient(clientId, me.getFirmId());
+        Client client = clients.findByIdAndFirmId(clientId, me.getFirmId())
+                .orElseThrow(() -> new NotFoundException("Client not found."));
+        if (client.isArchived()) {
+            throw new ConflictException("This client is archived. Restore it before adding notes.");
+        }
         User author = users.findByIdAndFirmId(me.getUserId(), me.getFirmId())
                 .orElseThrow(() -> new NotFoundException("User not found"));
         ClientNote note = notes.saveAndFlush(new ClientNote(clientId, author, req.body().trim()));

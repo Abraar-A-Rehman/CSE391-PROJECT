@@ -19,7 +19,8 @@ public interface ClientRepository extends JpaRepository<Client, Long> {
     boolean existsByIdAndFirmId(Long id, Long firmId);
 
     /**
-     * Search by name or company (case-insensitive, "contains"), optional status and tag filters.
+     * Search by name or company (case-insensitive, "contains"), optional status, tag and archive filters
+     * (archived: null = all, true = archived only, false = not archived).
      * Always restricted to one firm.
      */
     @Query(value = """
@@ -27,15 +28,20 @@ public interface ClientRepository extends JpaRepository<Client, Long> {
             where c.firmId = :firmId
               and (:q is null or lower(c.name) like :q escape '!' or lower(c.company) like :q escape '!')
               and (:status is null or c.status = :status)
-              and (:tag is null or :tag member of c.tags)""",
+              and (:tag is null or :tag member of c.tags)
+              and (:archived is null or (:archived = true and c.archivedAt is not null)
+                   or (:archived = false and c.archivedAt is null))""",
            countQuery = """
             select count(c) from Client c
             where c.firmId = :firmId
               and (:q is null or lower(c.name) like :q escape '!' or lower(c.company) like :q escape '!')
               and (:status is null or c.status = :status)
-              and (:tag is null or :tag member of c.tags)""")
+              and (:tag is null or :tag member of c.tags)
+              and (:archived is null or (:archived = true and c.archivedAt is not null)
+                   or (:archived = false and c.archivedAt is null))""")
     Page<Client> search(@Param("firmId") Long firmId, @Param("q") String likePattern,
-                        @Param("status") ClientStatus status, @Param("tag") String tag, Pageable pageable);
+                        @Param("status") ClientStatus status, @Param("tag") String tag,
+                        @Param("archived") Boolean archived, Pageable pageable);
 
     @Query("select distinct t from Client c join c.tags t where c.firmId = :firmId order by t")
     List<String> findDistinctTags(@Param("firmId") Long firmId);

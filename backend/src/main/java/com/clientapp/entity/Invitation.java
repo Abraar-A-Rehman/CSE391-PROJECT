@@ -36,6 +36,10 @@ public class Invitation extends TenantOwnedEntity {
     @JoinColumn(name = "invited_by", nullable = false)
     private User invitedBy;
 
+    /** Only for CLIENT invitations: the client record the new portal login will be linked to. */
+    @Column(name = "client_id", updatable = false)
+    private Long clientId;
+
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
@@ -60,6 +64,13 @@ public class Invitation extends TenantOwnedEntity {
         this.createdAt = Times.now();
     }
 
+    public static Invitation forClientPortal(String email, Long clientId, String tokenHash, User invitedBy,
+                                             Instant expiresAt) {
+        Invitation inv = new Invitation(email, Role.CLIENT, tokenHash, invitedBy, expiresAt);
+        inv.clientId = clientId;
+        return inv;
+    }
+
     public boolean isPending() {
         return acceptedAt == null && revokedAt == null && expiresAt.isAfter(Times.now());
     }
@@ -74,6 +85,7 @@ public class Invitation extends TenantOwnedEntity {
     public Long getId() { return id; }
     public String getEmail() { return email; }
     public Role getRole() { return role; }
+    public Long getClientId() { return clientId; }
     public User getInvitedBy() { return invitedBy; }
     public Instant getExpiresAt() { return expiresAt; }
     public Instant getAcceptedAt() { return acceptedAt; }

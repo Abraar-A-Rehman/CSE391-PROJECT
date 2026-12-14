@@ -130,4 +130,94 @@ class TenantIsolationTest extends IntegrationTestBase {
                 aFirmId, bClient, aUserId))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
+
+    @Test
+    void firmACannotReadOrChangeFirmBCasesCaseTypesOrHistory() {
+        TestDevice firmA = registerFirm("Case A", uniqueEmail("ca"));
+        TestDevice firmB = registerFirm("Case B", uniqueEmail("cb"));
+        long aType = createCaseType(firmA, "A type");
+        long aClient = createClient(firmA, "A client", "Co");
+        long bType = createCaseType(firmB, "B type");
+        long bClient = createClient(firmB, "B client", "Co");
+        long bCase = createCase(firmB, bClient, bType, "B secret matter");
+        long bAdminId = firmB.get("/api/auth/me").json().get("id").asLong();
+
+        // Reads: 404, like ids that do not exist
+        assertThat(firmA.get("/api/cases/" + bCase).status()).isEqualTo(404);
+        assertThat(firmA.get("/api/cases/" + bCase + "/history").status()).isEqualTo(404);
+        assertThat(firmA.get("/api/clients/" + bClient + "/portal-users").status()).isEqualTo(404);
+
+        // Writes on Firm B's records
+        Map<String, Object> update = new HashMap<>(Map.of("caseTypeId", aType, "title", "Hijacked", "status", "OPEN",
+                "version", 0));
+        assertThat(firmA.put("/api/cases/" + bCase, update).status()).isEqualTo(404);
+        assertThat(firmA.post("/api/cases/" + bCase + "/status", Map.of("status", "COMPLETED")).status()).isEqualTo(404);
+        assertThat(firmA.post("/api/cases/" + bCase + "/notes", Map.of("body", "x")).status()).isEqualTo(404);
+        assertThat(firmA.post("/api/cases/" + bCase + "/archive", Map.of()).status()).isEqualTo(404);
+        assertThat(firmA.post("/api/cases/" + bCase + "/restore", Map.of()).status()).isEqualTo(404);
+        assertThat(firmA.post("/api/clients/" + bClient + "/archive", Map.of()).status()).isEqualTo(404);
+        assertThat(firmA.post("/api/clients/" + bClient + "/restore", Map.of()).status()).isEqualTo(404);
+        assertThat(firmA.put("/api/case-types/" + bType, Map.of("name", "Hijacked")).status()).isEqualTo(404);
+        assertThat(firmA.delete("/api/case-types/" + bType).status()).isEqualTo(404);
+        assertThat(firmA.post("/api/clients/" + bClient + "/portal-invitations", Map.of("email", uniqueEmail("x")))
+                .status()).isEqualTo(404);
+
+        // Firm B ids used inside Firm A's own requests
+        assertThat(postCase(firmA, bClient, aType, "Wrong client").status()).isEqualTo(404);
+        assertThat(postCase(firmA, aClient, bType, "Wrong type").status()).isEqualTo(404);
+        Map<String, Object> assignB = new HashMap<>(Map.of("clientId", aClient, "caseTypeId", aType, "title", "X",
+                "assignedToId", bAdminId));
+        assertThat(firmA.post("/api/cases", assignB).status()).isEqualTo(404);
+
+        // Lists never include the other firm
+        assertThat(firmA.get("/api/cases?archived=all").json().get("totalItems").asLong()).isZero();
+        assertThat(firmA.get("/api/cases?clientId=" + bClient).json().get("totalItems").asLong()).isZero();
+        assertThat(firmA.get("/api/case-types").body()).doesNotContain("B type");
+        assertThat(firmA.get("/api/cases/assignees").body()).doesNotContain("Case B");
+
+        // Firm B's case is untouched
+        TestDevice.Response unchanged = firmB.get("/api/cases/" + bCase);
+        assertThat(unchanged.json().get("title").asString()).isEqualTo("B secret matter");
+        assertThat(unchanged.json().get("archived").asBoolean()).isFalse();
+        assertThat(firmB.get("/api/cases/" + bCase + "/history").json().size()).isEqualTo(1);
+    }
+
+    @Test
+    void clientPortalLoginOfFirmBCannotSeeFirmACases() {
+        TestDevice firmA = registerFirm("Portal A", uniqueEmail("pa"));
+        TestDevice firmB = registerFirm("Portal B", uniqueEmail("pb"));
+        long aCase = createCase(firmA, createClient(firmA, "A", "Co"), createCaseType(firmA, "T"), "A matter");
+        long bClient = createClient(firmB, "B", "Co");
+        TestDevice bPortal = invitePortalUser(firmB, bClient, uniqueEmail("bportal"));
+
+        assertThat(bPortal.get("/api/portal/cases/" + aCase).status()).isEqualTo(404);
+        assertThat(bPortal.get("/api/portal/cases").json().size()).isZero();
+    }
+
+    @Test
+    void databaseRejectsCrossTenantCasesAndPortalLinks() {
+        TestDevice firmA = registerFirm("DB Case A", uniqueEmail("dca"));
+        TestDevice firmB = registerFirm("DB Case B", uniqueEmail("dcb"));
+        long aFirmId = firmA.get("/api/auth/me").json().get("firm").get("id").asLong();
+        long aUserId = firmA.get("/api/auth/me").json().get("id").asLong();
+        long aType = createCaseType(firmA, "T");
+        long bClient = createClient(firmB, "B Client", "Co");
+        long bCase = createCase(firmB, bClient, createCaseType(firmB, "T"), "B matter");
+
+        // A case that claims Firm A but points at Firm B's client
+        assertThatThrownBy(() -> jdbc.update("""
+                insert into cases (firm_id, reference, client_id, case_type_id, title, status, created_by, created_at, updated_at)
+                values (?, 'X-1', ?, ?, 'x', 'OPEN', ?, now(), now())""", aFirmId, bClient, aType, aUserId))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        // A history entry that claims Firm A but points at Firm B's case
+        assertThatThrownBy(() -> jdbc.update("""
+                insert into case_events (firm_id, case_id, actor_user_id, actor_name, event_type, created_at)
+                values (?, ?, ?, 'x', 'NOTE', now())""", aFirmId, bCase, aUserId))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        // A Firm A portal login linked to Firm B's client
+        assertThatThrownBy(() -> jdbc.update("""
+                insert into users (firm_id, email, password_hash, full_name, role, created_at, updated_at, client_id)
+                values (?, 'p@x.test', 'h', 'x', 'CLIENT', now(), now(), ?)""", aFirmId, bClient))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
 }

@@ -10,9 +10,12 @@ public final class UserDtos {
     private UserDtos() {
     }
 
-    public record UserResponse(Long id, String email, String fullName, Role role, boolean enabled, Instant createdAt) {
+    /** clientId is only set for CLIENT (portal) users. */
+    public record UserResponse(Long id, String email, String fullName, Role role, boolean enabled, Instant createdAt,
+                               Long clientId) {
         public static UserResponse from(User u) {
-            return new UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getRole(), u.isEnabled(), u.getCreatedAt());
+            return new UserResponse(u.getId(), u.getEmail(), u.getFullName(), u.getRole(), u.isEnabled(),
+                    u.getCreatedAt(), u.getClientId());
         }
     }
 
