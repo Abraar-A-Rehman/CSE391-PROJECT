@@ -68,6 +68,10 @@ public class Client extends TenantOwnedEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    /** Set when the client is archived. Archived clients are hidden from the default list. */
+    @Column(name = "archived_at")
+    private Instant archivedAt;
+
     protected Client() {
     }
 
@@ -95,6 +99,11 @@ public class Client extends TenantOwnedEntity {
     public long getVersion() { return version; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public Instant getArchivedAt() { return archivedAt; }
+    public boolean isArchived() { return archivedAt != null; }
+
+    public void archive() { this.archivedAt = Times.now(); }
+    public void restore() { this.archivedAt = null; }
 
     public void setName(String name) { this.name = name; }
     public void setCompany(String company) { this.company = company; }

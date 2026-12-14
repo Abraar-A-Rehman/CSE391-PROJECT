@@ -21,6 +21,7 @@ public interface AuditLogRepository extends Repository<AuditLog, Long> {
             select a from AuditLog a
             where a.firmId = :firmId
               and (:action is null or a.action = :action)
+              and (:entityType is null or a.entityType = :entityType)
               and (:entityId is null or a.entityId = :entityId)
               and (:from is null or a.createdAt >= :from)
               and (:to is null or a.createdAt < :to)
@@ -29,10 +30,12 @@ public interface AuditLogRepository extends Repository<AuditLog, Long> {
             select count(a) from AuditLog a
             where a.firmId = :firmId
               and (:action is null or a.action = :action)
+              and (:entityType is null or a.entityType = :entityType)
               and (:entityId is null or a.entityId = :entityId)
               and (:from is null or a.createdAt >= :from)
               and (:to is null or a.createdAt < :to)""")
     Page<AuditLog> search(@Param("firmId") Long firmId, @Param("action") AuditAction action,
+                          @Param("entityType") String entityType,
                           @Param("entityId") Long entityId, @Param("from") Instant from,
                           @Param("to") Instant to, Pageable pageable);
 }

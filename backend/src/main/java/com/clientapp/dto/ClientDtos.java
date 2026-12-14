@@ -32,11 +32,19 @@ public final class ClientDtos {
 
     public record ClientResponse(Long id, String name, String company, String email, String phone, String address,
                                  String notes, List<String> tags, ClientStatus status, String createdBy,
-                                 long version, Instant createdAt, Instant updatedAt) {
+                                 long version, Instant createdAt, Instant updatedAt, boolean archived,
+                                 Instant archivedAt) {
         public static ClientResponse from(Client c) {
             return new ClientResponse(c.getId(), c.getName(), c.getCompany(), c.getEmail(), c.getPhone(),
                     c.getAddress(), c.getNotes(), List.copyOf(c.getTags()), c.getStatus(),
-                    c.getCreatedBy().getFullName(), c.getVersion(), c.getCreatedAt(), c.getUpdatedAt());
+                    c.getCreatedBy().getFullName(), c.getVersion(), c.getCreatedAt(), c.getUpdatedAt(),
+                    c.isArchived(), c.getArchivedAt());
         }
     }
+
+    /** Invite a client contact to the client portal. */
+    public record PortalInvitationRequest(@NotBlank @Email @Size(max = 254) String email) { }
+
+    /** A client-portal login linked to this client. */
+    public record PortalUserResponse(Long id, String email, String fullName, boolean enabled, Instant createdAt) { }
 }

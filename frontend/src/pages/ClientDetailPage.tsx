@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { clientsApi } from '../api/endpoints'
 import { useCurrentUser } from '../auth/AuthContext'
+import { ClientCasesPanel } from '../components/cases/ClientCasesPanel'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { EmptyState, ErrorBanner, Spinner } from '../components/Feedback'
 import { StatusBadge } from '../components/StatusBadge'
@@ -56,12 +57,14 @@ export function ClientDetailPage() {
           <p className="muted">{c.company ?? 'No company'}</p>
         </div>
         <div className="actions">
-          <Link to={`/clients/${c.id}/edit`} className="btn">
-            Edit
-          </Link>
+          {!c.archived && (
+            <Link to={`/clients/${c.id}/edit`} className="btn">
+              Edit
+            </Link>
+          )}
           <ConfirmButton
             label="Delete"
-            confirmLabel="Delete this client and its notes?"
+            confirmLabel="Delete permanently? (Clients with cases must be archived instead.)"
             disabled={removeClient.pending}
             onConfirm={async () => {
               const ok = await removeClient.run()
@@ -154,6 +157,8 @@ export function ClientDetailPage() {
           </ol>
         </div>
       </div>
+
+      <ClientCasesPanel client={c} onClientChanged={client.setData} />
     </section>
   )
 }

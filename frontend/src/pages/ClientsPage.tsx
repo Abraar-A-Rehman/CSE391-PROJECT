@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { clientsApi } from '../api/endpoints'
-import { CLIENT_STATUSES, type ClientStatus } from '../api/types'
+import { CLIENT_STATUSES, type ArchiveView, type ClientStatus } from '../api/types'
+import { ArchivedBadge } from '../components/cases/CaseStatusBadge'
 import { EmptyState, ErrorBanner, Spinner } from '../components/Feedback'
 import { Pagination } from '../components/Pagination'
 import { StatusBadge } from '../components/StatusBadge'
@@ -19,6 +20,8 @@ export function ClientsPage() {
   const statusParam = params.get('status')
   const status: ClientStatus | '' = isStatus(statusParam) ? statusParam : ''
   const tag = params.get('tag') ?? ''
+  const archivedParam = params.get('archived')
+  const archived: ArchiveView = archivedParam === 'true' || archivedParam === 'all' ? archivedParam : 'false'
   const page = Number(params.get('page') ?? '0') || 0
 
   const [search, setSearch] = useState(q)
@@ -31,7 +34,7 @@ export function ClientsPage() {
     return () => clearTimeout(t)
   }, [search])
 
-  const clients = useAsync(() => clientsApi.search({ q, status, tag, page, size: 20 }), [q, status, tag, page])
+  const clients = useAsync(() => clientsApi.search({ q, status, tag, archived, page, size: 20 }), [q, status, tag, archived, page])
   const tags = useAsync(() => clientsApi.tags(), [])
 
   function update(changes: Record<string, string>) {
@@ -40,7 +43,7 @@ export function ClientsPage() {
     setParams(next, { replace: true })
   }
 
-  const filtered = Boolean(q || status || tag)
+  const filtered = Boolean(q || status || tag || archived !== 'false')
 
   return (
     <section>
@@ -66,6 +69,15 @@ export function ClientsPage() {
               {statusLabel(s)}
             </option>
           ))}
+        </select>
+        <select
+          aria-label="Active or archived clients"
+          value={archived}
+          onChange={(e) => update({ archived: e.target.value === 'false' ? '' : e.target.value, page: '' })}
+        >
+          <option value="false">Active clients</option>
+          <option value="true">Archived clients</option>
+          <option value="all">Active and archived</option>
         </select>
         <select aria-label="Filter by tag" value={tag} onChange={(e) => update({ tag: e.target.value, page: '' })}>
           <option value="">All tags</option>
@@ -110,6 +122,7 @@ export function ClientsPage() {
                   <tr key={c.id}>
                     <td>
                       <Link to={`/clients/${c.id}`}>{c.name}</Link>
+                      {c.archived && <ArchivedBadge />}
                     </td>
                     <td>{c.company ?? '—'}</td>
                     <td className="hide-sm">{c.email ?? '—'}</td>

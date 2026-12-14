@@ -1,12 +1,33 @@
 // Types mirror the Spring Boot DTOs (com.clientapp.dto.*).
 
-export type Role = 'ADMIN' | 'MEMBER'
+/** ADMIN and MEMBER are staff. CLIENT is a client-portal login linked to one client. */
+export type Role = 'ADMIN' | 'MEMBER' | 'CLIENT'
 export type ClientStatus = 'LEAD' | 'ACTIVE' | 'INACTIVE'
-export type AuditAction = 'CLIENT_CREATED' | 'CLIENT_UPDATED' | 'CLIENT_DELETED'
+export type AuditAction =
+  | 'CLIENT_CREATED'
+  | 'CLIENT_UPDATED'
+  | 'CLIENT_DELETED'
+  | 'CLIENT_ARCHIVED'
+  | 'CLIENT_RESTORED'
+  | 'CASE_CREATED'
+  | 'CASE_UPDATED'
+  | 'CASE_ARCHIVED'
+  | 'CASE_RESTORED'
 
 export const CLIENT_STATUSES: readonly ClientStatus[] = ['LEAD', 'ACTIVE', 'INACTIVE']
+/** Staff roles an Admin can assign on the Team page. CLIENT logins are invited from a client's page. */
 export const ROLES: readonly Role[] = ['MEMBER', 'ADMIN']
-export const AUDIT_ACTIONS: readonly AuditAction[] = ['CLIENT_CREATED', 'CLIENT_UPDATED', 'CLIENT_DELETED']
+export const AUDIT_ACTIONS: readonly AuditAction[] = [
+  'CLIENT_CREATED',
+  'CLIENT_UPDATED',
+  'CLIENT_DELETED',
+  'CLIENT_ARCHIVED',
+  'CLIENT_RESTORED',
+  'CASE_CREATED',
+  'CASE_UPDATED',
+  'CASE_ARCHIVED',
+  'CASE_RESTORED',
+]
 
 export interface FirmSummary {
   id: number
@@ -19,6 +40,8 @@ export interface Me {
   fullName: string
   role: Role
   firm: FirmSummary
+  /** Only for CLIENT (portal) logins: the client record they belong to. */
+  client: { id: number; name: string } | null
 }
 
 export interface Page<T> {
@@ -43,6 +66,8 @@ export interface Client {
   version: number
   createdAt: string
   updatedAt: string
+  archived: boolean
+  archivedAt: string | null
 }
 
 export interface ClientInput {
@@ -73,6 +98,7 @@ export interface User {
   role: Role
   enabled: boolean
   createdAt: string
+  clientId: number | null
 }
 
 export interface Invitation {
@@ -129,4 +155,126 @@ export interface Problem {
   status?: number
   detail?: string
   errors?: FieldError[]
+}
+
+// ---------- Cases ----------
+
+export type CaseStatus = 'OPEN' | 'IN_PROGRESS' | 'AWAITING_CLIENT' | 'COMPLETED'
+export const CASE_STATUSES: readonly CaseStatus[] = ['OPEN', 'IN_PROGRESS', 'AWAITING_CLIENT', 'COMPLETED']
+
+export type CaseEventType = 'CREATED' | 'UPDATED' | 'STATUS_CHANGED' | 'ASSIGNED' | 'NOTE' | 'ARCHIVED' | 'RESTORED'
+
+/** "all" shows active and archived records together. */
+export type ArchiveView = 'false' | 'true' | 'all'
+
+export interface Ref {
+  id: number
+  name: string
+}
+
+export interface CaseType {
+  id: number
+  name: string
+  description: string | null
+  active: boolean
+}
+
+export interface CaseTypeInput {
+  name: string
+  description: string
+  active: boolean
+}
+
+export interface Case {
+  id: number
+  /** Human-readable unique id, e.g. CASE-2026-0001. */
+  reference: string
+  title: string
+  description: string | null
+  status: CaseStatus
+  statusLabel: string
+  /** 25, 50, 75 or 100, derived from the status. */
+  progress: number
+  caseType: Ref
+  client: Ref
+  assignedTo: Ref | null
+  dueDate: string | null
+  archived: boolean
+  archivedAt: string | null
+  createdBy: string
+  version: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CaseCreateInput {
+  clientId: number
+  caseTypeId: number
+  title: string
+  description: string
+  status: CaseStatus
+  assignedToId: number | null
+  dueDate: string | null
+}
+
+export interface CaseUpdateInput {
+  caseTypeId: number
+  title: string
+  description: string
+  status: CaseStatus
+  assignedToId: number | null
+  dueDate: string | null
+  version: number
+}
+
+export interface CaseEvent {
+  id: number
+  type: CaseEventType
+  actorName: string
+  details: string | null
+  visibleToClient: boolean
+  createdAt: string
+}
+
+export interface Assignee {
+  id: number
+  fullName: string
+}
+
+export interface PortalUser {
+  id: number
+  email: string
+  fullName: string
+  enabled: boolean
+  createdAt: string
+}
+
+// ---------- Client portal ----------
+
+export interface PortalCase {
+  id: number
+  reference: string
+  title: string
+  description: string | null
+  caseType: string
+  status: CaseStatus
+  statusLabel: string
+  progress: number
+  contactName: string | null
+  dueDate: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PortalEvent {
+  id: number
+  type: CaseEventType
+  actorName: string
+  details: string | null
+  createdAt: string
+}
+
+export interface PortalCaseDetail {
+  caseInfo: PortalCase
+  history: PortalEvent[]
 }

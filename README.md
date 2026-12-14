@@ -9,11 +9,15 @@ A secure web app where many independent firms each manage their own clients, tea
 - **Firm registration.** The first user automatically becomes the firm's Admin.
 - **Secure sign-in.** BCrypt passwords, server-side sessions stored in MySQL (HttpOnly cookie), CSRF protection, account lockout, and sign-out of other devices.
 - **Multi-tenancy.** Every query is limited to the signed-in user's firm, enforced in four layers (see [docs/MULTI_TENANCY.md](docs/MULTI_TENANCY.md)).
-- **Roles.** Admins manage users and invitations and read the audit log. Members work with clients and notes.
+- **Roles.** Admins manage users, invitations and case types and read the audit log. Members work with clients, notes and cases. Client-portal logins only see their own cases.
 - **Email invitations.** Tokens are single-use, hashed and expire.
 - **Clients.** Full CRUD with name, company, email, phone, address, notes, tags and status. You can search by name or company and filter by status or tag.
 - **Dated notes.** Each note shows its author and a server timestamp, so the whole team shares the client's history.
-- **Audit log.** Client create, update and delete are recorded with who, what, which record and when. The log is append-only and Admin-only.
+- **Cases.** Each case belongs to one client, has a firm-defined case type, and gets a unique readable id such as `CASE-2026-0001`. Cases move through four stages (Open → In progress → Awaiting client → Completed) with a progress bar.
+- **Case history.** Every case keeps an append-only timeline: opened, stage changes, assignment, edits, notes, archive and restore, each with who and when.
+- **Client portal.** Staff can invite a client's contact. The contact signs in and sees only that client's cases, their progress, and the updates staff chose to share. Internal notes stay private.
+- **Archive instead of delete.** Clients and cases can be archived and restored. Archived records are hidden from the default lists (see the Archived filter) and kept read-only. Archiving a client archives its open cases too.
+- **Audit log.** Client and case changes are recorded with who, what, which record and when. The log is append-only and Admin-only.
 - **Responsive UI.** Works on desktop and mobile, with loading, error and success states.
 
 ## Folder structure
@@ -37,7 +41,7 @@ CSE391-PROJECT/
 │       ├── repository/  security/  service/  validation/
 │   └── src/test/java/   integration tests
 ├── database/            MySQL / MariaDB
-│   ├── migrations/      V1, V2 ... applied automatically by the backend (Flyway)
+│   ├── migrations/      V1, V2, V3 ... applied automatically by the backend (Flyway)
 │   ├── schema.sql       whole schema in one file, for phpMyAdmin import
 │   ├── seed.sql         optional demo data
 │   └── README.md
@@ -64,7 +68,7 @@ Maven is **not** needed: the backend folder includes the Maven wrapper (`mvnw.cm
 1. Open the **XAMPP Control Panel** and click **Start** next to **MySQL**. Apache is only needed if you want phpMyAdmin.
 2. Choose **one** of these:
    - **Automatic (easiest):** do nothing more. The backend creates the `clientapp` database and all tables when it starts.
-   - **phpMyAdmin:** start Apache too, open http://localhost/phpmyadmin, go to **Import**, choose `database/schema.sql` and click **Go**. You can also import `database/seed.sql` for demo data. All demo logins use the password `Password123`: `admin@harbour.test`, `member@harbour.test` and `admin@bondi.test`.
+   - **phpMyAdmin:** start Apache too, open http://localhost/phpmyadmin, go to **Import**, choose `database/schema.sql` and click **Go**. You can also import `database/seed.sql` for demo data. All demo logins use the password `Password123` (see **Demo logins** below).
 
 The backend's defaults match a fresh XAMPP install (`localhost:3306`, user `root`, empty password), so no settings are needed. If your MySQL `root` user has a password, set it first in the same terminal as Step 2:
 
@@ -91,7 +95,21 @@ npm run dev
 
 Open **http://localhost:5173**. Create a firm or sign in with a demo login.
 
-In local development, invitation emails are not sent. When you invite someone on the **Team** page, the invitation link appears on the screen instead, and it is also printed in the backend terminal.
+In local development, invitation emails are not sent. When you invite someone on the **Team** page (staff) or from a client's page (client portal), the invitation link appears on the screen instead, and it is also printed in the backend terminal.
+
+### Demo logins (after importing `database/seed.sql`)
+
+All use the password `Password123`.
+
+| Login | Role | What to try |
+|---|---|---|
+| `admin@harbour.test` | Admin, Harbour Accounting | Case types, Team, Audit log |
+| `member@harbour.test` | Member, Harbour Accounting | Clients, Cases, case history, archive |
+| `client@harbour.test` | Client portal for John Smith | Only John Smith's cases and progress |
+| `admin@bondi.test` | Admin, Bondi Legal | A second firm: sees none of Harbour's data |
+| `client@bondi.test` | Client portal for Sarah Brown | |
+
+**Already ran the app before this update?** The backend upgrades your database automatically on the next start (migration V3). The new demo data needs an empty database: in phpMyAdmin drop the `clientapp` database, start the backend once, stop it, then import `database/seed.sql`.
 
 ### Common problems
 
@@ -109,11 +127,11 @@ The steps are the same. Use `./mvnw spring-boot:run` instead of `mvnw.cmd`, and 
 ## Tests
 
 ```bash
-cd backend && mvnw.cmd verify    # 32 integration tests on a real database (needs Docker Desktop)
+cd backend && mvnw.cmd verify    # 46 integration tests on a real database (needs Docker Desktop)
 cd frontend && npm run build     # strict TypeScript check + production build
 ```
 
-The tests run on MySQL 8.4, MariaDB 10.11 and MariaDB 10.4. See [docs/TESTING.md](docs/TESTING.md) for what each test covers and how each of the 8 acceptance tests is verified.
+The tests run on MySQL 8.4 and MariaDB (10.11 and 10.4, as shipped by XAMPP). See [docs/TESTING.md](docs/TESTING.md) for what each test covers and how each of the 8 acceptance tests is verified.
 
 ## Build for production
 

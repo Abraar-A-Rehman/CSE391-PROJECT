@@ -28,6 +28,11 @@ public interface InvitationRepository extends JpaRepository<Invitation, Long> {
               and i.acceptedAt is null and i.revokedAt is null""")
     List<Invitation> findOpenForEmail(@Param("firmId") Long firmId, @Param("email") String email);
 
+    /** Removes every invitation linked to a client (used before a client is permanently deleted). */
+    @Modifying
+    @Query("delete from Invitation i where i.firmId = :firmId and i.clientId = :clientId")
+    int deleteAllForClient(@Param("firmId") Long firmId, @Param("clientId") Long clientId);
+
     @Modifying
     @Query("delete from Invitation i where i.acceptedAt is null and i.expiresAt < :cutoff")
     int deleteExpiredBefore(@Param("cutoff") Instant cutoff);

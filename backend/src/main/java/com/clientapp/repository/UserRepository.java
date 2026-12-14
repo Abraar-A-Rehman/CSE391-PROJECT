@@ -21,4 +21,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findAllByFirmIdOrderByFullNameAsc(Long firmId);
 
     long countByFirmIdAndRoleAndEnabledTrue(Long firmId, Role role);
+
+    /** Staff who can be assigned to a case: enabled Admins and Members. */
+    List<User> findAllByFirmIdAndRoleInAndEnabledTrueOrderByFullNameAsc(Long firmId, java.util.Collection<Role> roles);
+
+    /** Client-portal logins of one client. */
+    List<User> findAllByFirmIdAndClientIdOrderByFullNameAsc(Long firmId, Long clientId);
+
+    boolean existsByFirmIdAndClientId(Long firmId, Long clientId);
 }

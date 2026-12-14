@@ -20,9 +20,10 @@ spring:
   flyway:
     enabled: true
     # If the tables were created by importing database/schema.sql in phpMyAdmin,
-    # Flyway records that as version 2 and only applies newer migrations.
+    # Flyway records that as version 3 (schema.sql = V1 + V2 + V3) and only applies newer migrations.
+    # A database that the backend created itself already has its own history and is upgraded normally.
     baseline-on-migrate: true
-    baseline-version: 2
+    baseline-version: 3
   session:
     timeout: ${SESSION_TIMEOUT:7d}
     jdbc:

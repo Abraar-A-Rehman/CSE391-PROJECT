@@ -49,7 +49,8 @@ public abstract class IntegrationTestBase {
     @BeforeEach
     void cleanDatabase() {
         jdbc.execute("SET FOREIGN_KEY_CHECKS = 0");
-        for (String table : List.of("audit_logs", "client_notes", "client_tags", "clients", "invitations", "users",
+        for (String table : List.of("case_events", "cases", "case_reference_counters", "case_types",
+                "audit_logs", "client_notes", "client_tags", "clients", "invitations", "users",
                 "firms", "SPRING_SESSION_ATTRIBUTES", "SPRING_SESSION")) {
             jdbc.execute("TRUNCATE TABLE " + table);
         }
@@ -109,6 +110,34 @@ public abstract class IntegrationTestBase {
                 Map.of("token", token, "fullName", "Member " + email, "password", PASSWORD));
         assertThat(accepted.status()).as(accepted.body()).isEqualTo(201);
         return member;
+    }
+
+    protected long createCaseType(TestDevice admin, String name) {
+        TestDevice.Response res = admin.post("/api/case-types", Map.of("name", name, "description", name + " work"));
+        assertThat(res.status()).as(res.body()).isEqualTo(201);
+        return res.json().get("id").asLong();
+    }
+
+    protected TestDevice.Response postCase(TestDevice device, long clientId, long typeId, String title) {
+        return device.post("/api/cases", Map.of("clientId", clientId, "caseTypeId", typeId, "title", title));
+    }
+
+    protected long createCase(TestDevice device, long clientId, long typeId, String title) {
+        TestDevice.Response res = postCase(device, clientId, typeId, title);
+        assertThat(res.status()).as(res.body()).isEqualTo(201);
+        return res.json().get("id").asLong();
+    }
+
+    /** Staff invites a client contact to the portal; the contact accepts on a fresh device. */
+    protected TestDevice invitePortalUser(TestDevice staff, long clientId, String email) {
+        TestDevice.Response inv = staff.post("/api/clients/" + clientId + "/portal-invitations", Map.of("email", email));
+        assertThat(inv.status()).as(inv.body()).isEqualTo(201);
+        TestDevice portal = newDevice();
+        TestDevice.Response accepted = portal.post("/api/invitations/accept", Map.of(
+                "token", tokenFrom(inv.json().get("acceptUrl").asString()), "fullName", "Portal " + email,
+                "password", PASSWORD));
+        assertThat(accepted.status()).as(accepted.body()).isEqualTo(201);
+        return portal;
     }
 
     protected static String tokenFrom(String acceptUrl) {
