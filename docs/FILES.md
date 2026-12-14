@@ -2,6 +2,8 @@
 
 The project was built from scratch, because there was no existing frontend or backend. Every file below was **created** in this delivery; none were modified from an earlier codebase.
 
+**Interface update (Dec 2026).** A later change made the UI more interactive: a dashboard home page (backed by a new `GET /api/dashboard` endpoint), toasts, confirmation dialogs, a client quick-view panel, sortable columns, highlighted search, dark mode and keyboard shortcuts. The files it added are in the list below; it also modified existing frontend pages and components, `ClientRepository`, `ClientNoteRepository`, `database/seed.sql` (more demo clients), `e2e/acceptance.mjs` (sign-in now lands on the dashboard) and these docs. Before/after screenshots are in `docs/screenshots/ui-update/`.
+
 ```
 .do/app.yaml
 .dockerignore
@@ -20,11 +22,13 @@ backend/src/main/java/com/clientapp/config/SpaForwardingController.java
 backend/src/main/java/com/clientapp/controller/AuditLogController.java
 backend/src/main/java/com/clientapp/controller/AuthController.java
 backend/src/main/java/com/clientapp/controller/ClientController.java
+backend/src/main/java/com/clientapp/controller/DashboardController.java
 backend/src/main/java/com/clientapp/controller/InvitationController.java
 backend/src/main/java/com/clientapp/controller/UserController.java
 backend/src/main/java/com/clientapp/dto/AuditDtos.java
 backend/src/main/java/com/clientapp/dto/AuthDtos.java
 backend/src/main/java/com/clientapp/dto/ClientDtos.java
+backend/src/main/java/com/clientapp/dto/DashboardDtos.java
 backend/src/main/java/com/clientapp/dto/InvitationDtos.java
 backend/src/main/java/com/clientapp/dto/NoteDtos.java
 backend/src/main/java/com/clientapp/dto/PageResponse.java
@@ -70,6 +74,7 @@ backend/src/main/java/com/clientapp/security/TenantIdentifierResolver.java
 backend/src/main/java/com/clientapp/service/AuditService.java
 backend/src/main/java/com/clientapp/service/AuthService.java
 backend/src/main/java/com/clientapp/service/ClientService.java
+backend/src/main/java/com/clientapp/service/DashboardService.java
 backend/src/main/java/com/clientapp/service/InvitationService.java
 backend/src/main/java/com/clientapp/service/LoginAttemptService.java
 backend/src/main/java/com/clientapp/service/MailService.java
@@ -85,6 +90,7 @@ backend/src/main/resources/application.yml
 backend/src/test/java/com/clientapp/AuditLogTest.java
 backend/src/test/java/com/clientapp/AuthenticationTest.java
 backend/src/test/java/com/clientapp/ClientManagementTest.java
+backend/src/test/java/com/clientapp/DashboardTest.java
 backend/src/test/java/com/clientapp/InvitationAndRoleTest.java
 backend/src/test/java/com/clientapp/NotesTest.java
 backend/src/test/java/com/clientapp/SynchronizationTest.java
@@ -106,6 +112,17 @@ docs/FILES.md
 docs/MULTI_TENANCY.md
 docs/SECURITY.md
 docs/TESTING.md
+docs/screenshots/ui-update/after-01-home.png
+docs/screenshots/ui-update/after-02-clients.png
+docs/screenshots/ui-update/after-03-search-highlight.png
+docs/screenshots/ui-update/after-04-quick-view.png
+docs/screenshots/ui-update/after-05-confirm-modal.png
+docs/screenshots/ui-update/after-06-toast.png
+docs/screenshots/ui-update/after-07-dark-dashboard.png
+docs/screenshots/ui-update/after-08-mobile-dashboard.png
+docs/screenshots/ui-update/before-01-home.png
+docs/screenshots/ui-update/before-02-clients.png
+docs/screenshots/ui-update/before-03-detail.png
 e2e/acceptance.mjs
 e2e/package.json
 frontend/.gitignore
@@ -114,20 +131,37 @@ frontend/README.md
 frontend/index.html
 frontend/package-lock.json
 frontend/package.json
+frontend/public/theme-init.js
 frontend/src/App.tsx
 frontend/src/api/endpoints.ts
 frontend/src/api/http.ts
 frontend/src/api/types.ts
 frontend/src/auth/AuthContext.tsx
 frontend/src/auth/guards.tsx
+frontend/src/components/AuthBrand.tsx
+frontend/src/components/Avatar.tsx
+frontend/src/components/ClientQuickView.tsx
 frontend/src/components/ConfirmButton.tsx
+frontend/src/components/CopyButton.tsx
+frontend/src/components/CountUp.tsx
 frontend/src/components/Feedback.tsx
 frontend/src/components/Field.tsx
+frontend/src/components/Highlight.tsx
+frontend/src/components/Icon.tsx
 frontend/src/components/Layout.tsx
+frontend/src/components/Modal.tsx
 frontend/src/components/Pagination.tsx
+frontend/src/components/PasswordInput.tsx
+frontend/src/components/ShortcutsDialog.tsx
+frontend/src/components/Skeleton.tsx
 frontend/src/components/StatusBadge.tsx
 frontend/src/components/TagInput.tsx
+frontend/src/components/ThemeToggle.tsx
+frontend/src/components/Toast.tsx
+frontend/src/components/charts/BarChart.tsx
+frontend/src/components/charts/DonutChart.tsx
 frontend/src/hooks/useAsync.ts
+frontend/src/hooks/useHotkeys.ts
 frontend/src/index.css
 frontend/src/main.tsx
 frontend/src/pages/AcceptInvitePage.tsx
@@ -136,10 +170,12 @@ frontend/src/pages/AuditLogPage.tsx
 frontend/src/pages/ClientDetailPage.tsx
 frontend/src/pages/ClientFormPage.tsx
 frontend/src/pages/ClientsPage.tsx
+frontend/src/pages/DashboardPage.tsx
 frontend/src/pages/LoginPage.tsx
 frontend/src/pages/NotFoundPage.tsx
 frontend/src/pages/RegisterPage.tsx
 frontend/src/pages/TeamPage.tsx
+frontend/src/theme/ThemeContext.tsx
 frontend/src/utils/format.ts
 frontend/tsconfig.app.json
 frontend/tsconfig.json

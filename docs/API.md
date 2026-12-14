@@ -118,6 +118,14 @@ Password rule: 10–72 characters with at least one letter and one number.
 
 `Note`: `{ id, clientId, body, authorId, authorName, createdAt }`. Author and time are always set by the server; any `authorId`/`createdAt` in the request is ignored.
 
+## Dashboard
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| GET | `/api/dashboard` | – | `DashboardSummary` (any signed-in user) |
+
+`DashboardSummary`: `{ totalClients, byStatus: {LEAD, ACTIVE, INACTIVE}, newClientsLast30Days, notesLast30Days, newClientsByWeek: [{weekStart, count}] (8 weeks, Monday-based, UTC, oldest first), topTags: [{tag, count}] (up to 8), recentClients: [{id, name, company, status, updatedAt}] (5 most recently updated), recentNotes: [{id, clientId, clientName, authorName, excerpt, createdAt}] (5 newest, excerpt up to 140 chars) }`. Every number and row comes from the caller's own firm only.
+
 ## Audit logs (ADMIN only, read-only)
 
 | Method | Path | Response |

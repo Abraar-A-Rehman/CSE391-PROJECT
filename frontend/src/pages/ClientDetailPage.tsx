@@ -2,22 +2,31 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { clientsApi } from '../api/endpoints'
 import { useCurrentUser } from '../auth/AuthContext'
+import { Avatar } from '../components/Avatar'
 import { ConfirmButton } from '../components/ConfirmButton'
+import { CopyButton } from '../components/CopyButton'
 import { EmptyState, ErrorBanner, Spinner } from '../components/Feedback'
+import { Icon } from '../components/Icon'
+import { Skeleton } from '../components/Skeleton'
 import { StatusBadge } from '../components/StatusBadge'
+import { useToast } from '../components/Toast'
 import { useAsync, useMutation } from '../hooks/useAsync'
-import { formatDateTime } from '../utils/format'
+import { formatDateTime, timeAgo } from '../utils/format'
 
 export function ClientDetailPage() {
   const clientId = Number(useParams().id)
   const me = useCurrentUser()
   const navigate = useNavigate()
+  const toast = useToast()
   const client = useAsync(() => clientsApi.get(clientId), [clientId])
   const notes = useAsync(() => clientsApi.notes(clientId), [clientId])
   const [noteText, setNoteText] = useState('')
 
   const addNote = useMutation((body: string) => clientsApi.addNote(clientId, body))
-  const removeNote = useMutation((noteId: number) => clientsApi.removeNote(clientId, noteId))
+  const removeNote = useMutation(async (noteId: number) => {
+    await clientsApi.removeNote(clientId, noteId)
+    return true
+  })
   const removeClient = useMutation(async () => {
     await clientsApi.remove(clientId)
     return true
@@ -29,15 +38,35 @@ export function ClientDetailPage() {
     if (note) {
       setNoteText('')
       notes.setData([note, ...(notes.data ?? [])])
+      toast.success('Note added.')
     }
   }
 
-  if (client.loading && !client.data) return <Spinner />
+  if (client.loading && !client.data)
+    return (
+      <section aria-busy="true">
+        <Spinner />
+        <div className="detail-grid" aria-hidden="true">
+          <div className="card" style={{ display: 'grid', gap: '0.8rem' }}>
+            <Skeleton width="40%" />
+            <Skeleton />
+            <Skeleton width="75%" />
+            <Skeleton width="60%" />
+          </div>
+          <div className="card" style={{ display: 'grid', gap: '0.8rem' }}>
+            <Skeleton height="4rem" />
+            <Skeleton width="80%" />
+          </div>
+        </div>
+      </section>
+    )
   if (client.error)
     return (
       <section>
         <p>
-          <Link to="/clients">← All clients</Link>
+          <Link to="/clients" className="back-link">
+            <Icon name="chevronLeft" size={16} /> All clients
+          </Link>
         </p>
         <ErrorBanner error={client.error} onRetry={client.error.status === 404 ? undefined : client.reload} />
       </section>
@@ -48,24 +77,35 @@ export function ClientDetailPage() {
   return (
     <section>
       <p>
-        <Link to="/clients">← All clients</Link>
+        <Link to="/clients" className="back-link">
+          <Icon name="chevronLeft" size={16} /> All clients
+        </Link>
       </p>
       <div className="page-header">
-        <div>
-          <h1>{c.name}</h1>
-          <p className="muted">{c.company ?? 'No company'}</p>
+        <div style={{ display: 'flex', gap: '0.9rem', alignItems: 'center' }}>
+          <Avatar name={c.name} large />
+          <div>
+            <h1 style={{ marginBottom: 0 }}>{c.name}</h1>
+            <p className="muted">
+              {c.company ?? 'No company'} · <StatusBadge status={c.status} />
+            </p>
+          </div>
         </div>
         <div className="actions">
           <Link to={`/clients/${c.id}/edit`} className="btn">
-            Edit
+            <Icon name="edit" size={15} /> Edit
           </Link>
           <ConfirmButton
             label="Delete"
             confirmLabel="Delete this client and its notes?"
+            description={<>This permanently removes <strong>{c.name}</strong> and all of their notes. The audit log keeps a record of the deletion.</>}
             disabled={removeClient.pending}
             onConfirm={async () => {
               const ok = await removeClient.run()
-              if (ok) navigate('/clients', { replace: true })
+              if (ok) {
+                toast.success(`${c.name} was deleted.`)
+                navigate('/clients', { replace: true })
+              }
             }}
           />
         </div>
@@ -81,9 +121,27 @@ export function ClientDetailPage() {
               <StatusBadge status={c.status} />
             </dd>
             <dt>Email</dt>
-            <dd>{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : '—'}</dd>
+            <dd>
+              {c.email ? (
+                <span className="copy-row">
+                  <a href={`mailto:${c.email}`}>{c.email}</a>
+                  <CopyButton value={c.email} label="email" />
+                </span>
+              ) : (
+                '—'
+              )}
+            </dd>
             <dt>Phone</dt>
-            <dd>{c.phone ? <a href={`tel:${c.phone}`}>{c.phone}</a> : '—'}</dd>
+            <dd>
+              {c.phone ? (
+                <span className="copy-row">
+                  <a href={`tel:${c.phone}`}>{c.phone}</a>
+                  <CopyButton value={c.phone} label="phone number" />
+                </span>
+              ) : (
+                '—'
+              )}
+            </dd>
             <dt>Address</dt>
             <dd>{c.address ?? '—'}</dd>
             <dt>Tags</dt>
@@ -91,9 +149,9 @@ export function ClientDetailPage() {
               {c.tags.length === 0
                 ? '—'
                 : c.tags.map((t) => (
-                    <span key={t} className="tag tag-static">
+                    <Link key={t} to={`/clients?tag=${encodeURIComponent(t)}`} className="tag" title={`Show clients tagged ${t}`}>
                       {t}
-                    </span>
+                    </Link>
                   ))}
             </dd>
             <dt>Notes</dt>
@@ -117,14 +175,20 @@ export function ClientDetailPage() {
               id="note"
               rows={3}
               maxLength={5000}
-              placeholder="Add a note (e.g. call summary)…"
+              placeholder="Add a note (e.g. call summary)… Ctrl+Enter to save"
               value={noteText}
               onChange={(e) => setNoteText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit()
+              }}
             />
             <ErrorBanner error={addNote.error} />
-            <button type="submit" className="btn btn-primary" disabled={addNote.pending || !noteText.trim()}>
-              {addNote.pending ? 'Adding…' : 'Add note'}
-            </button>
+            <div className="form-actions">
+              <button type="submit" className="btn btn-primary" disabled={addNote.pending || !noteText.trim()}>
+                {addNote.pending ? 'Adding…' : 'Add note'}
+              </button>
+              <span className={`counter${noteText.length > 4800 ? ' counter-warn' : ''}`}>{noteText.length} / 5000</span>
+            </div>
           </form>
 
           <ErrorBanner error={notes.error ?? removeNote.error} onRetry={notes.error ? notes.reload : undefined} />
@@ -134,8 +198,11 @@ export function ClientDetailPage() {
             {(notes.data ?? []).map((n) => (
               <li key={n.id} className="timeline-item">
                 <div className="timeline-meta">
+                  <Avatar name={n.authorName} />
                   <strong>{n.authorName}</strong>
-                  <time dateTime={n.createdAt}>{formatDateTime(n.createdAt)}</time>
+                  <time dateTime={n.createdAt} title={formatDateTime(n.createdAt)}>
+                    {formatDateTime(n.createdAt)} · {timeAgo(n.createdAt)}
+                  </time>
                 </div>
                 <p className="pre">{n.body}</p>
                 {(n.authorId === me.id || me.role === 'ADMIN') && (
@@ -144,7 +211,7 @@ export function ClientDetailPage() {
                     className="btn btn-link"
                     confirmLabel="Delete note?"
                     onConfirm={async () => {
-                      await removeNote.run(n.id)
+                      if (await removeNote.run(n.id)) toast.success('Note deleted.')
                       notes.reload()
                     }}
                   />

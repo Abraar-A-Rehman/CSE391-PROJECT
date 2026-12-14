@@ -3,6 +3,7 @@ import type {
   AuditAction,
   AuditLog,
   Client,
+  DashboardSummary,
   ClientInput,
   ClientStatus,
   Invitation,
@@ -76,4 +77,8 @@ export const invitationsApi = {
 export const auditApi = {
   search: (s: { action?: AuditAction | ''; entityId?: number; page?: number; size?: number }) =>
     http.get<Page<AuditLog>>(`/api/audit-logs${query({ ...s })}`),
+}
+
+export const dashboardApi = {
+  summary: () => http.get<DashboardSummary>('/api/dashboard'),
 }

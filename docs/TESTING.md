@@ -5,6 +5,7 @@
 | Suite | Count | Result |
 |---|---|---|
 | Backend integration tests (JUnit + Testcontainers) on MySQL 8.4, MariaDB 10.11 and MariaDB 10.4 | 32 × 3 | all pass |
+| Interface update (14 Dec 2026): full backend suite incl. new `DashboardTest` on MySQL 8.4; `DashboardTest` also on MariaDB 10.4; browser run-through | 35 + 3 + 8 scenarios | all pass, no console errors |
 | Browser run-through of the 8 acceptance tests (Playwright + Chrome) | 8 scenarios + extras | all pass, no console errors |
 | Frontend type check + production build (`tsc` strict) | – | pass |
 | Production Docker image, `prod` profile against MySQL | – | starts, health UP, Secure/HttpOnly cookie, HSTS |
@@ -34,6 +35,7 @@ On Windows use `mvnw.cmd` instead of `./mvnw`.
 | `SynchronizationTest` | Admin on device A, same admin on device B and a member on device C see each other's creates, updates, notes and deletes; sessions live in MySQL | **Test 5** |
 | `InvitationAndRoleTest` | Invite → preview → accept; only token hash stored; member can use clients; member gets 403 on users, audit, invitations; token single-use; expired 410; revoked 404; role change/disable ends sessions; can't change self | **Test 6** |
 | `TenantIsolationTest` | Firm A gets 404 on every read/write of Firm B's clients, notes, users, invitations; lists, search, tags and audit never leak; `firmId` in body/query ignored; Hibernate filter hides other firms even on `findById`; MySQL rejects a cross-firm note | **Test 7 (mandatory)** |
+| `DashboardTest` | Dashboard numbers (status counts, new clients, weekly buckets, top tags, recent clients and notes) are correct and count only the caller's firm; members can read it, anonymous users get 401; empty firm gets zeros | – |
 | `AuditLogTest` | Delete recorded with user, action, record id/name, timestamp; create/update recorded with field changes; audit can't be modified via API; members can't read audit | **Test 8** |
 
 ## 2. Browser acceptance run-through
