@@ -2,6 +2,9 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider } from './auth/AuthContext'
 import { GuestOnly, RequireAdmin, RequireAuth } from './auth/guards'
 import { Layout } from './components/Layout'
+import { ToastProvider } from './components/Toast'
+import { DashboardPage } from './pages/DashboardPage'
+import { ThemeProvider } from './theme/ThemeContext'
 import { AcceptInvitePage } from './pages/AcceptInvitePage'
 import { AccountPage } from './pages/AccountPage'
 import { AuditLogPage } from './pages/AuditLogPage'
@@ -15,8 +18,10 @@ import { TeamPage } from './pages/TeamPage'
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <BrowserRouter>
         <Routes>
           <Route element={<GuestOnly />}>
             <Route path="/login" element={<LoginPage />} />
@@ -26,7 +31,8 @@ export default function App() {
 
           <Route element={<RequireAuth />}>
             <Route element={<Layout />}>
-              <Route path="/" element={<Navigate to="/clients" replace />} />
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/clients" element={<ClientsPage />} />
               <Route path="/clients/new" element={<ClientFormPage />} />
               <Route path="/clients/:id" element={<ClientDetailPage />} />
@@ -40,7 +46,9 @@ export default function App() {
             </Route>
           </Route>
         </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+          </BrowserRouter>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
   )
 }

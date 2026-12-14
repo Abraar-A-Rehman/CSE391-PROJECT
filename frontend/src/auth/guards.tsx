@@ -29,6 +29,6 @@ export function RequireAdmin() {
 export function GuestOnly() {
   const { user } = useAuth()
   if (user === undefined) return <Spinner label="Loading…" />
-  if (user) return <Navigate to="/clients" replace />
+  if (user) return <Navigate to="/dashboard" replace />
   return <Outlet />
 }

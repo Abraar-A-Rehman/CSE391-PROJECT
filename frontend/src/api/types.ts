@@ -130,3 +130,14 @@ export interface Problem {
   detail?: string
   errors?: FieldError[]
 }
+
+export interface DashboardSummary {
+  totalClients: number
+  byStatus: Record<ClientStatus, number>
+  newClientsLast30Days: number
+  notesLast30Days: number
+  newClientsByWeek: { weekStart: string; count: number }[]
+  topTags: { tag: string; count: number }[]
+  recentClients: { id: number; name: string; company: string | null; status: ClientStatus; updatedAt: string }[]
+  recentNotes: { id: number; clientId: number; clientName: string; authorName: string; excerpt: string; createdAt: string }[]
+}
