@@ -1,6 +1,6 @@
 # Free hosting (Render + TiDB Cloud)
 
-This guide puts the whole app online for **$0**, with no credit card. It is good for a course demo or a portfolio. For a real firm's data, use the paid setup in [DEPLOYMENT.md](DEPLOYMENT.md), which has backups and no sleeping.
+This guide puts the whole app online for **$0**. TiDB Cloud needs no card. Render may ask for a card to verify your identity; see Step 3 for how to avoid that. It is good for a course demo or a portfolio. For a real firm's data, use the paid setup in [DEPLOYMENT.md](DEPLOYMENT.md), which has backups and no sleeping.
 
 > **সংক্ষেপে (Bangla):** পুরো অ্যাপটি বিনামূল্যে অনলাইনে চালানোর গাইড। ক্রেডিট কার্ড লাগবে না। ডেমো বা কোর্স প্রজেক্টের জন্য ঠিক আছে, আসল ক্লায়েন্টের ডেটার জন্য নয়।
 
@@ -61,19 +61,46 @@ Example: `jdbc:mysql://gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/clie
 - `sslMode=VERIFY_IDENTITY` makes the connection encrypted and checks it really is TiDB Cloud. Java already trusts TiDB Cloud's certificate, so no file is needed.
 - `createDatabaseIfNotExist=true` creates the `clientapp` database on first start.
 
-### Step 3: Deploy on Render
+### Step 3: Deploy on Render (manual web service)
+
+Use the manual **Web Service** form, not **Blueprint**. In testing, the Blueprint page asked for a card ("Add credit card to verify your identity"). Others report that the manual form with the **Free** instance type deployed without a card ([example](https://github.com/aakas7125/PLANETARY-SELF-INQUIRY/issues/130)). Render can still ask for a card on any account as a fraud check, so this isn't guaranteed. If it asks, click **Cancel** and see [If Render still asks for a card](#if-render-still-asks-for-a-card).
 
 1. Go to <https://render.com> and sign up **with GitHub**.
-2. Click **New** → **Blueprint**.
-3. Connect your GitHub account if asked, and pick the repository **cse391-project** (branch `main`).
-4. Render reads `render.yaml` and shows one service, **client-manager** (Free). It asks for three values:
-   - `DB_URL`: the line from Step 2
-   - `DB_USERNAME`: the USERNAME from Step 1 (e.g. `2abcDEF.root`)
-   - `DB_PASSWORD`: the password from Step 1
-5. Click **Apply** (or **Deploy Blueprint**).
-6. Wait. The first build takes about **5–10 minutes** (it builds the frontend and the backend). Then the app needs about 2 minutes to start. When the status turns **Live**, click the `https://client-manager-….onrender.com` link at the top.
+2. Click **New** → **Web Service**.
+3. Under **Git Provider**, connect GitHub if asked, then pick the repository **cse391-project**.
+4. Fill in the form:
+   - **Name:** `client-manager` (this becomes part of the web address)
+   - **Language** (or **Runtime**): **Docker**
+   - **Branch:** `main`
+   - **Region:** **Singapore**
+   - **Root Directory:** leave empty
+   - **Instance Type:** **Free** (make sure it's Free; a paid type will ask for a card)
+5. Under **Environment Variables**, click **Add Environment Variable** for each row below. Copy each name exactly.
 
-> **Bangla:** Render-এ GitHub দিয়ে সাইন আপ করুন → **New → Blueprint** → রিপো বেছে নিন → তিনটা ঘরে DB_URL, DB_USERNAME, DB_PASSWORD বসান → **Apply**। প্রথমবার ১০–১২ মিনিট লাগতে পারে। **Live** দেখালে লিংকে ক্লিক করুন।
+   | Name | Value |
+   |---|---|
+   | `SPRING_PROFILES_ACTIVE` | `prod,free` |
+   | `JAVA_OPTS` | `-Xmx256m -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -XX:+UseSerialGC -XX:TieredStopAtLevel=1` |
+   | `DB_URL` | the line from Step 2 |
+   | `DB_USERNAME` | the USERNAME from Step 1 (e.g. `2abcDEF.root`) |
+   | `DB_PASSWORD` | the password from Step 1 |
+
+6. Open **Advanced** and set **Health Check Path** to `/actuator/health`. Leave **Dockerfile Path** as `./Dockerfile`. Leave **Auto-Deploy** on.
+7. Click **Deploy Web Service**.
+8. Wait. The first build takes about **5–10 minutes** (it builds the frontend and the backend). Then the app needs about 2 minutes to start. When the status turns **Live**, click the `https://client-manager-….onrender.com` link at the top.
+
+You don't need to set `APP_BASE_URL` or `PORT`. Render provides both automatically.
+
+> **Bangla:** **Blueprint** নয়, **New → Web Service** ব্যবহার করুন। Language **Docker**, Region **Singapore**, Instance Type অবশ্যই **Free**। উপরের টেবিলের ৫টা Environment Variable হুবহু বসান। Advanced-এ Health Check Path `/actuator/health` দিন। তারপর **Deploy Web Service**। প্রথমবার ১০–১২ মিনিট লাগতে পারে। কার্ড চাইলে **Cancel** চাপুন এবং নিচের বিকল্প অংশ দেখুন।
+
+### If Render still asks for a card
+
+Render can ask any account for a card to "verify your identity" (a $1 hold that is released, not a charge). If you don't want to add one, here are the options I checked on 21 Dec 2026:
+
+- **Azure for Students** (Microsoft): "No credit card required", $100 credit for 12 months, sign up with your university email ([Microsoft](https://azure.microsoft.com/en-us/free/students/)). This can run the same Docker image. The setup has more steps than Render.
+- **Not suitable:** Hugging Face Spaces (Docker Spaces now need a paid plan on new accounts), Koyeb ("We require a credit card to prevent fraud and abuse"), Northflank (card required), Back4app Containers (free, but only 256 MB RAM: the app started but became unusably slow at that limit in testing).
+
+> **Bangla:** কার্ড ছাড়া সবচেয়ে ভালো বিকল্প হলো **Azure for Students**। ইউনিভার্সিটির ইমেইল দিয়ে সাইন আপ করলে কার্ড লাগে না, ১২ মাসের জন্য $১০০ ক্রেডিট পাওয়া যায়।
 
 ### Step 4: Use it
 
@@ -85,12 +112,12 @@ Example: `jdbc:mysql://gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/clie
 
 ## Settings reference
 
-`render.yaml` already sets these, so you normally type only the three secrets.
+With the manual form (Step 3) you type the first five yourself. `render.yaml` holds the same values for anyone who uses a Blueprint instead.
 
 | Variable | Set by | Value |
 |---|---|---|
-| `SPRING_PROFILES_ACTIVE` | `render.yaml` | `prod,free` (production security + free-tier tweaks) |
-| `JAVA_OPTS` | `render.yaml` | Memory limits so Java fits in 512 MB, and faster start on 0.1 CPU |
+| `SPRING_PROFILES_ACTIVE` | you (Step 3) | `prod,free` (production security + free-tier tweaks) |
+| `JAVA_OPTS` | you (Step 3) | Memory limits so Java fits in 512 MB, and faster start on 0.1 CPU |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | **you**, in Render | From Steps 1–2. Never commit them to Git. |
 | `APP_BASE_URL` | automatic | Taken from Render's `RENDER_EXTERNAL_URL` (used in invitation links). Set it only if you add your own domain. |
 | `MAIL_REQUIRED` | `free` profile | `false`: the app runs without SMTP and shows invite links on the Team page. |

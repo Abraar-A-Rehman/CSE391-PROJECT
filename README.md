@@ -126,7 +126,7 @@ Without Docker, run `npm run build` in `frontend/`, then `mvnw.cmd package` in `
 
 All configuration comes from environment variables. Copy `.env.example` to `.env` and fill it in. **Never commit `.env`.**
 
-Deployment to an Australian region with HTTPS and daily database backups is covered in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). For a **free** demo deployment (Render + TiDB Cloud, no credit card), follow [docs/FREE_HOSTING.md](docs/FREE_HOSTING.md).
+Deployment to an Australian region with HTTPS and daily database backups is covered in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). For a **free** demo deployment (Render + TiDB Cloud), follow [docs/FREE_HOSTING.md](docs/FREE_HOSTING.md).
 
 ## Documentation
 
