@@ -1,0 +1,22 @@
+# Free-hosting profile: use together with prod, e.g. SPRING_PROFILES_ACTIVE=prod,free
+# Made for Render's free web service (0.1 CPU, 512 MB RAM) + TiDB Cloud Starter (free MySQL-compatible DB).
+# See docs/FREE_HOSTING.md.
+spring:
+  datasource:
+    hikari:
+      # Small pool: the free instance has little memory and the free DB counts every request.
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+      minimum-idle: 1
+      # TiDB Cloud's public endpoint drops connections idle for 340 s and recommends
+      # a max connection lifetime of about 5 minutes, so recycle connections before that.
+      max-lifetime: 270000
+      idle-timeout: 120000
+      keepalive-time: 60000
+
+app:
+  # Render sets RENDER_EXTERNAL_URL (e.g. https://client-manager.onrender.com) automatically.
+  base-url: ${APP_BASE_URL:${RENDER_EXTERNAL_URL}}
+  mail:
+    # Render's free plan blocks the usual SMTP ports (25, 465, 587). Without SMTP the app still
+    # works: the Team page shows the invitation link for the admin to copy and share.
+    required: ${MAIL_REQUIRED:false}

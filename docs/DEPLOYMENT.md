@@ -1,5 +1,7 @@
 # Production deployment
 
+> Just need a free demo (course project, portfolio)? See [FREE_HOSTING.md](FREE_HOSTING.md): Render + TiDB Cloud, $0, no credit card.
+
 ## What production needs
 
 | Need | How it is met |

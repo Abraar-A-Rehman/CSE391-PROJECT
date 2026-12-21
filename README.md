@@ -43,7 +43,7 @@ CSE391-PROJECT/
 │   └── README.md
 ├── docs/                architecture, API, security, multi-tenancy, testing, deployment
 ├── e2e/                 optional browser run-through of the 8 acceptance tests
-├── Dockerfile, docker-compose.yml, .do/app.yaml, .github/workflows/ci.yml
+├── Dockerfile, docker-compose.yml, .do/app.yaml, render.yaml, .github/workflows/ci.yml
 └── .env.example         list of settings (environment variables)
 ```
 
@@ -126,7 +126,7 @@ Without Docker, run `npm run build` in `frontend/`, then `mvnw.cmd package` in `
 
 All configuration comes from environment variables. Copy `.env.example` to `.env` and fill it in. **Never commit `.env`.**
 
-Deployment to an Australian region with HTTPS and daily database backups is covered in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Deployment to an Australian region with HTTPS and daily database backups is covered in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). For a **free** demo deployment (Render + TiDB Cloud, no credit card), follow [docs/FREE_HOSTING.md](docs/FREE_HOSTING.md).
 
 ## Documentation
 
@@ -138,6 +138,7 @@ Deployment to an Australian region with HTTPS and daily database backups is cove
 | [docs/MULTI_TENANCY.md](docs/MULTI_TENANCY.md) | How firm data is isolated, and how that is tested |
 | [docs/TESTING.md](docs/TESTING.md) | Test suites, results, manual acceptance checklist |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Hosting (Sydney), HTTPS, backups, environment variables, security checklist |
+| [docs/FREE_HOSTING.md](docs/FREE_HOSTING.md) | Free demo hosting: Render + TiDB Cloud, step by step (with Bangla notes) |
 | [database/README.md](database/README.md) | Tables, schema files, demo data, how to change the schema |
 | [docs/FILES.md](docs/FILES.md) | Record of every file created |
 
