@@ -80,4 +80,22 @@ class DashboardTest extends IntegrationTestBase {
         assertThat(d.get("topTags").size()).isZero();
         assertThat(d.get("recentNotes").size()).isZero();
     }
+
+    @Test
+    void archivedClientsAreLeftOutAndClientLoginsAreBlocked() {
+        TestDevice admin = registerFirm("Archive Firm", uniqueEmail("archive"));
+        long kept = createClient(admin, "Kept Client", "Co");
+        long gone = createClient(admin, "Archived Client", "Co");
+        admin.post("/api/clients/" + gone + "/notes", Map.of("body", "Old note"));
+        TestDevice portal = invitePortalUser(admin, kept, uniqueEmail("portal"));
+        assertThat(admin.post("/api/clients/" + gone + "/archive", Map.of()).status()).isEqualTo(200);
+
+        JsonNode d = admin.get("/api/dashboard").json();
+        assertThat(d.get("totalClients").asLong()).isEqualTo(1);
+        assertThat(d.get("newClientsLast30Days").asLong()).isEqualTo(1);
+        assertThat(d.get("notesLast30Days").asLong()).isZero();
+        assertThat(d.toString()).doesNotContain("Archived Client").doesNotContain("Old note");
+
+        assertThat(portal.get("/api/dashboard").status()).isEqualTo(403);
+    }
 }

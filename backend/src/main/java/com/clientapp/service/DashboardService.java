@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Builds the dashboard summary. Like every other service it reads the firm from the session
  * and passes it to each query, so one firm never sees another firm's numbers.
+ * Archived clients are left out, the same as in the default client list.
  */
 @Service
 public class DashboardService {
@@ -85,11 +86,11 @@ public class DashboardService {
                 .map(row -> new TagCount((String) row[0], (Long) row[1]))
                 .toList();
 
-        List<RecentClient> recentClients = clients.findTop5ByFirmIdOrderByUpdatedAtDescIdDesc(firmId).stream()
+        List<RecentClient> recentClients = clients.findTop5ByFirmIdAndArchivedAtIsNullOrderByUpdatedAtDescIdDesc(firmId).stream()
                 .map(c -> new RecentClient(c.getId(), c.getName(), c.getCompany(), c.getStatus(), c.getUpdatedAt()))
                 .toList();
 
-        List<ClientNote> latestNotes = notes.findTop5ByFirmIdOrderByCreatedAtDescIdDesc(firmId);
+        List<ClientNote> latestNotes = notes.findLatestForActiveClients(firmId, PageRequest.of(0, 5));
         Map<Long, String> clientNames = clients.findAllByFirmIdAndIdIn(firmId,
                         latestNotes.stream().map(ClientNote::getClientId).distinct().toList()).stream()
                 .collect(Collectors.toMap(Client::getId, Client::getName, (a, b) -> a));
@@ -99,7 +100,7 @@ public class DashboardService {
                         n.getAuthor().getFullName(), excerpt(n.getBody()), n.getCreatedAt()))
                 .toList();
 
-        long notes30 = notes.countByFirmIdAndCreatedAtGreaterThanEqual(firmId, since30);
+        long notes30 = notes.countForActiveClientsSince(firmId, since30);
 
         return new DashboardResponse(total, byStatus, new30, notes30, weeks, topTags, recentClients, recentNotes);
     }

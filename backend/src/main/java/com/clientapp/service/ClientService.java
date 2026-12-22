@@ -2,6 +2,7 @@ package com.clientapp.service;
 
 import com.clientapp.dto.ClientDtos.ClientRequest;
 import com.clientapp.dto.ClientDtos.ClientResponse;
+import com.clientapp.dto.ClientDtos.PortalUserResponse;
 import com.clientapp.dto.PageResponse;
 import com.clientapp.entity.AuditAction;
 import com.clientapp.entity.Client;
@@ -10,7 +11,9 @@ import com.clientapp.entity.User;
 import com.clientapp.exception.BadRequestException;
 import com.clientapp.exception.ConflictException;
 import com.clientapp.exception.NotFoundException;
+import com.clientapp.repository.ClientCaseRepository;
 import com.clientapp.repository.ClientRepository;
+import com.clientapp.repository.InvitationRepository;
 import com.clientapp.repository.UserRepository;
 import com.clientapp.security.AppUserPrincipal;
 import com.clientapp.security.CurrentUser;
@@ -42,23 +45,30 @@ public class ClientService {
     private final ClientRepository clients;
     private final UserRepository users;
     private final AuditService audit;
+    private final CaseService caseService;
+    private final ClientCaseRepository cases;
+    private final InvitationRepository invitations;
 
-    public ClientService(ClientRepository clients, UserRepository users, AuditService audit) {
+    public ClientService(ClientRepository clients, UserRepository users, AuditService audit, CaseService caseService,
+                         ClientCaseRepository cases, InvitationRepository invitations) {
         this.clients = clients;
         this.users = users;
         this.audit = audit;
+        this.caseService = caseService;
+        this.cases = cases;
+        this.invitations = invitations;
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<ClientResponse> search(String q, ClientStatus status, String tag, int page, int size,
-                                               String sort, String direction) {
+    public PageResponse<ClientResponse> search(String q, ClientStatus status, String tag, Boolean archived,
+                                               int page, int size, String sort, String direction) {
         String pattern = (q == null || q.isBlank()) ? null : "%" + escapeLike(q.trim().toLowerCase(Locale.ROOT)) + "%";
         String tagFilter = (tag == null || tag.isBlank()) ? null : tag.trim().toLowerCase(Locale.ROOT);
         String sortField = SORTABLE.getOrDefault(sort == null ? "" : sort, "name");
         Sort.Direction dir = "desc".equalsIgnoreCase(direction) ? Sort.Direction.DESC : Sort.Direction.ASC;
         PageRequest pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100),
                 Sort.by(dir, sortField).and(Sort.by("id")));
-        return PageResponse.of(clients.search(CurrentUser.firmId(), pattern, status, tagFilter, pageable),
+        return PageResponse.of(clients.search(CurrentUser.firmId(), pattern, status, tagFilter, archived, pageable),
                 ClientResponse::from);
     }
 
@@ -90,6 +100,9 @@ public class ClientService {
             throw new BadRequestException("version is required when updating a client.");
         }
         Client client = load(id);
+        if (client.isArchived()) {
+            throw new ConflictException("This client is archived. Restore it before making changes.");
+        }
         if (client.getVersion() != req.version()) {
             throw new ConflictException("This client was changed by someone else. Reload it and try again.");
         }
@@ -103,9 +116,57 @@ public class ClientService {
         return ClientResponse.from(client);
     }
 
+    /**
+     * Archives a client (instead of deleting it). Its open cases are archived too, and every
+     * step is written to the audit log and to each case's history.
+     */
+    @Transactional
+    public ClientResponse archive(Long id) {
+        Client client = load(id);
+        if (client.isArchived()) {
+            throw new ConflictException("This client is already archived.");
+        }
+        client.archive();
+        clients.saveAndFlush(client);
+        audit.recordClientAction(AuditAction.CLIENT_ARCHIVED, client, null);
+        caseService.archiveAllForClient(client);
+        return ClientResponse.from(client);
+    }
+
+    /** Restores a client and the cases that were archived together with it. */
+    @Transactional
+    public ClientResponse restore(Long id) {
+        Client client = load(id);
+        if (!client.isArchived()) {
+            throw new ConflictException("This client is not archived.");
+        }
+        client.restore();
+        clients.saveAndFlush(client);
+        audit.recordClientAction(AuditAction.CLIENT_RESTORED, client, null);
+        caseService.restoreAllForClient(client);
+        return ClientResponse.from(client);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PortalUserResponse> portalUsers(Long id) {
+        Client client = load(id);
+        return users.findAllByFirmIdAndClientIdOrderByFullNameAsc(CurrentUser.firmId(), client.getId()).stream()
+                .map(u -> new PortalUserResponse(u.getId(), u.getEmail(), u.getFullName(), u.isEnabled(), u.getCreatedAt()))
+                .toList();
+    }
+
+    /**
+     * Permanent delete. Only allowed for clients without cases or portal logins, because those
+     * must keep their history: archive such clients instead.
+     */
     @Transactional
     public void delete(Long id) {
         Client client = load(id);
+        Long firmId = CurrentUser.firmId();
+        if (cases.existsByFirmIdAndClientId(firmId, id) || users.existsByFirmIdAndClientId(firmId, id)) {
+            throw new ConflictException("This client has cases or portal logins. Archive the client instead.");
+        }
+        invitations.deleteAllForClient(firmId, id);
         // Audit first, inside the same transaction, while the client's name is still available.
         audit.recordClientAction(AuditAction.CLIENT_DELETED, client, null);
         clients.delete(client);

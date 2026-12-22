@@ -5,6 +5,7 @@ const SHORTCUTS: [string[], string][] = [
   [['n'], 'Add a new client'],
   [['g', 'd'], 'Go to the dashboard'],
   [['g', 'c'], 'Go to clients'],
+  [['g', 's'], 'Go to cases'],
   [['t'], 'Switch light / dark theme'],
   [['Esc'], 'Close a dialog or panel'],
   [['?'], 'Show this list'],

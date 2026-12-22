@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { invitationsApi } from '../api/endpoints'
 import { useAuth } from '../auth/AuthContext'
+import { homePath } from '../auth/guards'
 import { ErrorBanner, Spinner } from '../components/Feedback'
 import { Field } from '../components/Field'
 import { useAsync, useMutation } from '../hooks/useAsync'
@@ -25,7 +26,7 @@ export function AcceptInvitePage() {
     const me = await accept.run(token, fullName, password)
     if (me) {
       setUser(me)
-      navigate('/dashboard', { replace: true })
+      navigate(homePath(me.role), { replace: true })
     }
   }
 

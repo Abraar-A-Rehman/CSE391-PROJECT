@@ -27,6 +27,7 @@ export function Layout() {
     n: () => navigate('/clients/new'),
     'g d': () => navigate('/dashboard'),
     'g c': () => navigate('/clients'),
+    'g s': () => navigate('/cases'),
     t: toggleTheme,
     '?': () => setShowShortcuts(true),
   })
@@ -61,8 +62,16 @@ export function Layout() {
               <Icon name="users" size={16} />
               Clients
             </NavLink>
+            <NavLink to="/cases" onClick={close}>
+              <Icon name="cases" size={16} />
+              Cases
+            </NavLink>
             {user.role === 'ADMIN' && (
               <>
+                <NavLink to="/case-types" onClick={close}>
+                  <Icon name="tag" size={16} />
+                  Case types
+                </NavLink>
                 <NavLink to="/team" onClick={close}>
                   <Icon name="team" size={16} />
                   Team

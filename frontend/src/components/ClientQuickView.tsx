@@ -5,6 +5,7 @@ import { CLIENT_STATUSES, type Client, type ClientInput, type ClientStatus } fro
 import { useAsync, useMutation } from '../hooks/useAsync'
 import { statusLabel, timeAgo } from '../utils/format'
 import { Avatar } from './Avatar'
+import { ArchivedBadge } from './cases/CaseStatusBadge'
 import { CopyButton } from './CopyButton'
 import { ErrorBanner } from './Feedback'
 import { Icon } from './Icon'
@@ -86,9 +87,11 @@ export function ClientQuickView({ clientId, onClose, onChanged }: Props) {
       footer={
         c && (
           <>
-            <Link to={`/clients/${c.id}/edit`} className="btn">
-              <Icon name="edit" size={15} /> Edit
-            </Link>
+            {!c.archived && (
+              <Link to={`/clients/${c.id}/edit`} className="btn">
+                <Icon name="edit" size={15} /> Edit
+              </Link>
+            )}
             <Link to={`/clients/${c.id}`} className="btn btn-primary">
               Open full page <Icon name="external" size={15} />
             </Link>
@@ -106,11 +109,16 @@ export function ClientQuickView({ clientId, onClose, onChanged }: Props) {
       )}
       {c && (
         <>
+          {c.archived && (
+            <div className="alert alert-info" role="status">
+              <ArchivedBadge /> This client is read-only. Open the full page to restore it.
+            </div>
+          )}
           <div className="drawer-section">
             <h3>Status</h3>
             <div className="segmented" role="group" aria-label="Change status">
               {CLIENT_STATUSES.map((s) => (
-                <button key={s} type="button" aria-pressed={c.status === s} disabled={changeStatus.pending} onClick={() => setStatus(s)}>
+                <button key={s} type="button" aria-pressed={c.status === s} disabled={c.archived || changeStatus.pending} onClick={() => setStatus(s)}>
                   <span className={`dot dot-${s.toLowerCase()}`} aria-hidden="true" />
                   {statusLabel(s)}
                 </button>
@@ -163,25 +171,27 @@ export function ClientQuickView({ clientId, onClose, onChanged }: Props) {
 
           <div className="drawer-section">
             <h3>Notes</h3>
-            <form onSubmit={submitNote} className="note-form">
-              <label htmlFor="quick-note" className="sr-only">
-                New note
-              </label>
-              <textarea
-                id="quick-note"
-                rows={2}
-                maxLength={5000}
-                placeholder="Add a quick note…"
-                value={noteText}
-                onChange={(e) => setNoteText(e.target.value)}
-              />
-              <ErrorBanner error={addNote.error} />
-              <div>
-                <button type="submit" className="btn btn-primary btn-small" disabled={addNote.pending || !noteText.trim()}>
-                  {addNote.pending ? 'Adding…' : 'Add note'}
-                </button>
-              </div>
-            </form>
+            {!c.archived && (
+              <form onSubmit={submitNote} className="note-form">
+                <label htmlFor="quick-note" className="sr-only">
+                  New note
+                </label>
+                <textarea
+                  id="quick-note"
+                  rows={2}
+                  maxLength={5000}
+                  placeholder="Add a quick note…"
+                  value={noteText}
+                  onChange={(e) => setNoteText(e.target.value)}
+                />
+                <ErrorBanner error={addNote.error} />
+                <div>
+                  <button type="submit" className="btn btn-primary btn-small" disabled={addNote.pending || !noteText.trim()}>
+                    {addNote.pending ? 'Adding…' : 'Add note'}
+                  </button>
+                </div>
+              </form>
+            )}
             {notes.data && notes.data.length === 0 && <p className="muted small">No notes yet.</p>}
             <ol className="timeline">
               {(notes.data ?? []).slice(0, 4).map((n) => (

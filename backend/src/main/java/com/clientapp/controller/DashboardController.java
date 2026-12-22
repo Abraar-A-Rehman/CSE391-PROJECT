@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Summary numbers for the dashboard. Open to every signed-in user (admins and members). */
+/** Summary numbers for the dashboard. Staff only (admins and members): SecurityConfig blocks CLIENT logins. */
 @RestController
 @RequestMapping("/api/dashboard")
 public class DashboardController {

@@ -34,6 +34,8 @@ Because the session is a cookie, the app uses Spring Security's SPA CSRF protect
 
 - Every `/api/**` endpoint except register, login, CSRF and the two public invitation endpoints requires a session.
 - Admin endpoints are protected by URL rules **and** `@PreAuthorize` on the services/controllers.
+- **Client-portal logins (role CLIENT)** can reach only `/api/auth/**` (their own session and devices) and `/api/portal/**`. Every other `/api/**` path requires ADMIN or MEMBER, so a client login gets `403` on all staff endpoints. `PortalService` also has `@PreAuthorize("hasRole('CLIENT')")` as a second check, and staff get `403` on the portal endpoints. (Tested in `ClientPortalTest.clientLoginsCannotReachAnyStaffEndpoint`.)
+- The portal only returns the signed-in client's non-archived cases and the history rows staff marked "visible to client". Internal notes are filtered on the server, not hidden in the browser.
 - Tenant isolation is described in [MULTI_TENANCY.md](MULTI_TENANCY.md).
 
 ## Invitations
@@ -41,7 +43,8 @@ Because the session is a cookie, the app uses Spring Security's SPA CSRF protect
 - Token: 32 bytes from `SecureRandom` (256 bits), Base64URL-encoded.
 - Only the **SHA-256 hash** of the token is stored. A database leak does not reveal usable links.
 - Single use, expires after `INVITATION_VALIDITY` (default 72 hours), revocable by an admin. Re-inviting the same email revokes the older invitation.
-- The invited email cannot be changed by the invitee; the role comes from the invitation, not from the request.
+- The invited email cannot be changed by the invitee; the role (and for client-portal invitations, the linked client) comes from the invitation, not from the request.
+- The CLIENT role can only be created through a client-portal invitation (`POST /api/clients/{id}/portal-invitations`). It cannot be chosen in a normal invitation, and an Admin cannot change a staff user into a client login or back.
 
 ## Other protections
 
@@ -53,8 +56,9 @@ Because the session is a cookie, the app uses Spring Security's SPA CSRF protect
 | MIME sniffing | `X-Content-Type-Options: nosniff`. |
 | Downgrade to HTTP | HSTS (1 year) on HTTPS responses. |
 | Information leakage | Errors use Problem Details JSON; stack traces and SQL are never returned. |
-| Mass assignment | Request DTOs contain only editable fields; server sets ids, firm, author, timestamps. |
-| Lost updates between devices | Optimistic locking (`version`) on clients; stale writes get `409`. |
+| Mass assignment | Request DTOs contain only editable fields; server sets ids, firm, author, timestamps, case references and the case's client on update. |
+| Lost updates between devices | Optimistic locking (`version`) on clients and cases; stale writes get `409`. |
+| Tampering with history | Case history (`case_events`) and the audit log are insert-only: `@Immutable` entities, no update/delete repository methods, no endpoints. |
 | Open redirect after login | The `next` parameter must be a same-site path. |
 | CORS abuse | CORS closed by default (same-origin deployment). Enable only listed origins via `CORS_ALLOWED_ORIGINS`. |
 

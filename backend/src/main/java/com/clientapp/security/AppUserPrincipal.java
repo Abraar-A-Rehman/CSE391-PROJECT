@@ -27,9 +27,11 @@ public final class AppUserPrincipal implements UserDetails {
     private final String passwordHash;
     private final boolean enabled;
     private final boolean locked;
+    /** Only set for CLIENT users: the one client record they may see. */
+    private final Long clientId;
 
     private AppUserPrincipal(Long userId, Long firmId, String email, String fullName, Role role,
-                             String passwordHash, boolean enabled, boolean locked) {
+                             String passwordHash, boolean enabled, boolean locked, Long clientId) {
         this.userId = userId;
         this.firmId = firmId;
         this.email = email;
@@ -38,17 +40,18 @@ public final class AppUserPrincipal implements UserDetails {
         this.passwordHash = passwordHash;
         this.enabled = enabled;
         this.locked = locked;
+        this.clientId = clientId;
     }
 
     /** Used during login only; carries the hash so Spring can verify the password. */
     public static AppUserPrincipal forAuthentication(User user) {
         return new AppUserPrincipal(user.getId(), user.getFirmId(), user.getEmail(), user.getFullName(),
-                user.getRole(), user.getPasswordHash(), user.isEnabled(), user.isLocked());
+                user.getRole(), user.getPasswordHash(), user.isEnabled(), user.isLocked(), user.getClientId());
     }
 
     /** Copy without the password hash, which is what gets stored in the session. */
     public AppUserPrincipal withoutCredentials() {
-        return new AppUserPrincipal(userId, firmId, email, fullName, role, null, enabled, locked);
+        return new AppUserPrincipal(userId, firmId, email, fullName, role, null, enabled, locked, clientId);
     }
 
     public Long getUserId() { return userId; }
@@ -56,6 +59,7 @@ public final class AppUserPrincipal implements UserDetails {
     public String getEmail() { return email; }
     public String getFullName() { return fullName; }
     public Role getRole() { return role; }
+    public Long getClientId() { return clientId; }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

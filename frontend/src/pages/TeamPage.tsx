@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { invitationsApi, usersApi } from '../api/endpoints'
+import { Link } from 'react-router'
 import { ROLES, type Role } from '../api/types'
 import { useCurrentUser } from '../auth/AuthContext'
 import { ConfirmButton } from '../components/ConfirmButton'
@@ -158,6 +159,17 @@ export function TeamPage() {
                       </td>
                       <td className="hide-sm">{u.email}</td>
                       <td>
+                        {u.role === 'CLIENT' ? (
+                          <span>
+                            {roleLabel(u.role)}
+                            {u.clientId && (
+                              <>
+                                {' · '}
+                                <Link to={`/clients/${u.clientId}`}>view client</Link>
+                              </>
+                            )}
+                          </span>
+                        ) : (
                         <select
                           aria-label={`Role for ${u.fullName}`}
                           value={u.role}
@@ -176,6 +188,7 @@ export function TeamPage() {
                             </option>
                           ))}
                         </select>
+                        )}
                       </td>
                       <td>
                         <button

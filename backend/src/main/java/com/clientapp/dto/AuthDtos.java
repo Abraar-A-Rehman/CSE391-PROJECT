@@ -22,7 +22,11 @@ public final class AuthDtos {
             @NotBlank @Size(max = 200) String password) { }
 
     /** What the frontend knows about the signed-in user. Never contains the password hash. */
-    public record MeResponse(Long id, String email, String fullName, Role role, FirmSummary firm) { }
+    public record MeResponse(Long id, String email, String fullName, Role role, FirmSummary firm,
+                             ClientSummary client) { }
 
     public record FirmSummary(Long id, String name) { }
+
+    /** Only present for CLIENT (portal) users: the client record they belong to. */
+    public record ClientSummary(Long id, String name) { }
 }

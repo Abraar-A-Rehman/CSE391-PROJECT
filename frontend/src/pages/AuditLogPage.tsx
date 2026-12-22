@@ -26,7 +26,7 @@ export function AuditLogPage() {
   return (
     <section>
       <h1>Audit log</h1>
-      <p className="muted">Every client creation, update and deletion in your firm. Records cannot be edited or deleted.</p>
+      <p className="muted">Every change to clients and cases in your firm. Records cannot be edited or deleted.</p>
       <div className="toolbar">
         <select
           aria-label="Filter by action"
@@ -69,7 +69,7 @@ export function AuditLogPage() {
                       <div className="muted small">{a.actorEmail}</div>
                     </td>
                     <td>
-                      <span className={`badge badge-${a.action.toLowerCase().replace('client_', '')}`}>{actionLabel(a.action)}</span>
+                      <span className={`badge badge-${a.action.toLowerCase().replace(/^(client|case)_/, '')}`}>{actionLabel(a.action)}</span>
                     </td>
                     <td>
                       {a.entityLabel} <span className="muted small">#{a.entityId}</span>

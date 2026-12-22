@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { clientsApi } from '../api/endpoints'
 import { useCurrentUser } from '../auth/AuthContext'
 import { Avatar } from '../components/Avatar'
+import { ArchivedBadge } from '../components/cases/CaseStatusBadge'
+import { ClientCasesPanel } from '../components/cases/ClientCasesPanel'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { CopyButton } from '../components/CopyButton'
 import { EmptyState, ErrorBanner, Spinner } from '../components/Feedback'
@@ -87,18 +89,25 @@ export function ClientDetailPage() {
           <div>
             <h1 style={{ marginBottom: 0 }}>{c.name}</h1>
             <p className="muted">
-              {c.company ?? 'No company'} · <StatusBadge status={c.status} />
+              {c.company ?? 'No company'} · <StatusBadge status={c.status} /> {c.archived && <ArchivedBadge />}
             </p>
           </div>
         </div>
         <div className="actions">
-          <Link to={`/clients/${c.id}/edit`} className="btn">
-            <Icon name="edit" size={15} /> Edit
-          </Link>
+          {!c.archived && (
+            <Link to={`/clients/${c.id}/edit`} className="btn">
+              <Icon name="edit" size={15} /> Edit
+            </Link>
+          )}
           <ConfirmButton
             label="Delete"
             confirmLabel="Delete this client and its notes?"
-            description={<>This permanently removes <strong>{c.name}</strong> and all of their notes. The audit log keeps a record of the deletion.</>}
+            description={
+              <>
+                This permanently removes <strong>{c.name}</strong> and all of their notes. The audit log keeps a record of the deletion. Clients
+                with cases or a portal login cannot be deleted: archive them instead.
+              </>
+            }
             disabled={removeClient.pending}
             onConfirm={async () => {
               const ok = await removeClient.run()
@@ -221,6 +230,8 @@ export function ClientDetailPage() {
           </ol>
         </div>
       </div>
+
+      <ClientCasesPanel client={c} onClientChanged={client.setData} />
     </section>
   )
 }

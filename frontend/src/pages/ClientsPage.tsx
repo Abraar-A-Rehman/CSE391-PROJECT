@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { clientsApi } from '../api/endpoints'
-import { CLIENT_STATUSES, type ClientStatus } from '../api/types'
+import { CLIENT_STATUSES, type ArchiveView, type ClientStatus } from '../api/types'
 import { Avatar } from '../components/Avatar'
+import { ArchivedBadge } from '../components/cases/CaseStatusBadge'
 import { ClientQuickView } from '../components/ClientQuickView'
 import { EmptyState, ErrorBanner } from '../components/Feedback'
 import { Highlight } from '../components/Highlight'
@@ -58,6 +59,8 @@ export function ClientsPage() {
   const statusParam = params.get('status')
   const status: ClientStatus | '' = isStatus(statusParam) ? statusParam : ''
   const tag = params.get('tag') ?? ''
+  const archivedParam = params.get('archived')
+  const archived: ArchiveView = archivedParam === 'true' || archivedParam === 'all' ? archivedParam : 'false'
   const page = Number(params.get('page') ?? '0') || 0
   const sortParam = params.get('sort') as SortKey | null
   const sort: SortKey = sortParam && SORT_KEYS.includes(sortParam) ? sortParam : 'name'
@@ -82,7 +85,7 @@ export function ClientsPage() {
     return () => clearTimeout(t)
   }, [search])
 
-  const clients = useAsync(() => clientsApi.search({ q, status, tag, page, size, sort, direction }), [q, status, tag, page, size, sort, direction])
+  const clients = useAsync(() => clientsApi.search({ q, status, tag, archived, page, size, sort, direction }), [q, status, tag, archived, page, size, sort, direction])
   const tags = useAsync(() => clientsApi.tags(), [])
 
   function update(changes: Record<string, string>) {
@@ -106,7 +109,7 @@ export function ClientsPage() {
 
   const sortProps = { sort, direction, onSort: toggleSort }
   const [now] = useState(() => Date.now())
-  const filtered = Boolean(q || status || tag)
+  const filtered = Boolean(q || status || tag || archived !== 'false')
   const firstLoad = clients.loading && !clients.data
 
   return (
@@ -152,6 +155,15 @@ export function ClientsPage() {
             )}
           </span>
         </div>
+        <select
+          aria-label="Active or archived clients"
+          value={archived}
+          onChange={(e) => update({ archived: e.target.value === 'false' ? '' : e.target.value, page: '' })}
+        >
+          <option value="false">Active clients</option>
+          <option value="true">Archived clients</option>
+          <option value="all">Active and archived</option>
+        </select>
         <select aria-label="Filter by tag" value={tag} onChange={(e) => update({ tag: e.target.value, page: '' })}>
           <option value="">All tags</option>
           {(tags.data ?? []).map((t) => (
@@ -175,7 +187,7 @@ export function ClientsPage() {
           ))}
         </div>
         {filtered && (
-          <button type="button" className="btn btn-small btn-ghost" onClick={() => update({ q: '', status: '', tag: '', page: '' })}>
+          <button type="button" className="btn btn-small btn-ghost" onClick={() => update({ q: '', status: '', tag: '', archived: '', page: '' })}>
             <Icon name="close" size={14} /> Clear filters
           </button>
         )}
@@ -195,7 +207,7 @@ export function ClientsPage() {
         <div className="card">
           <EmptyState title={filtered ? 'No clients match your search.' : 'No clients yet.'}>
             {filtered ? (
-              <button type="button" className="btn" onClick={() => update({ q: '', status: '', tag: '', page: '' })}>
+              <button type="button" className="btn" onClick={() => update({ q: '', status: '', tag: '', archived: '', page: '' })}>
                 Clear filters
               </button>
             ) : (
@@ -235,6 +247,7 @@ export function ClientsPage() {
                         <Link to={`/clients/${c.id}`}>
                           <Highlight text={c.name} query={q} />
                         </Link>
+                        {c.archived && <ArchivedBadge />}
                       </span>
                     </td>
                     <td>{c.company ? <Highlight text={c.company} query={q} /> : '—'}</td>

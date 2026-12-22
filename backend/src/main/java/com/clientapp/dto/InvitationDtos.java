@@ -18,11 +18,12 @@ public final class InvitationDtos {
             @NotBlank @Email @Size(max = 254) String email,
             @NotNull Role role) { }
 
+    /** clientId is only set for CLIENT (portal) invitations. */
     public record InvitationResponse(Long id, String email, Role role, String invitedBy,
-                                     Instant createdAt, Instant expiresAt) {
+                                     Instant createdAt, Instant expiresAt, Long clientId) {
         public static InvitationResponse from(Invitation i) {
             return new InvitationResponse(i.getId(), i.getEmail(), i.getRole(), i.getInvitedBy().getFullName(),
-                    i.getCreatedAt(), i.getExpiresAt());
+                    i.getCreatedAt(), i.getExpiresAt(), i.getClientId());
         }
     }
 

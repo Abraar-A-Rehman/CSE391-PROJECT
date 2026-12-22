@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { authApi } from '../api/endpoints'
 import { useAuth } from '../auth/AuthContext'
+import { homePath } from '../auth/guards'
 import { AuthBrand } from '../components/AuthBrand'
 import { ErrorBanner } from '../components/Feedback'
 import { PasswordInput } from '../components/PasswordInput'
@@ -9,8 +10,8 @@ import { Field } from '../components/Field'
 import { useMutation } from '../hooks/useAsync'
 
 /** Only allow redirects to paths inside this app (prevents open-redirects via ?next=). */
-function safeNext(next: string | null): string {
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard'
+function safeNext(next: string | null, home: string): string {
+  return next && next.startsWith('/') && !next.startsWith('//') ? next : home
 }
 
 export function LoginPage() {
@@ -26,7 +27,7 @@ export function LoginPage() {
     const me = await login.run(email, password)
     if (me) {
       setUser(me)
-      navigate(safeNext(params.get('next')), { replace: true })
+      navigate(safeNext(params.get('next'), homePath(me.role)), { replace: true })
     }
   }
 
@@ -35,7 +36,7 @@ export function LoginPage() {
       <form className="card auth-card" onSubmit={submit} noValidate>
         <AuthBrand />
         <h1>Welcome back</h1>
-        <p className="muted">Sign in to manage your firm's clients.</p>
+        <p className="muted">Staff and clients sign in here. Clients go to their own portal.</p>
         {sessionExpired && <div className="alert alert-info">Your session has expired. Please sign in again.</div>}
         <ErrorBanner error={login.error} />
         <Field label="Email" htmlFor="email">

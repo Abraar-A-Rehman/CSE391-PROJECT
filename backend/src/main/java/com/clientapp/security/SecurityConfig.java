@@ -49,8 +49,12 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/invitations/preview").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/invitations/accept").permitAll()
                     .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                    // Every signed-in user (staff and client portal) may manage their own session.
+                    .requestMatchers("/api/auth/**").authenticated()
+                    // Client portal: CLIENT logins only, and CLIENT logins can reach nothing else.
+                    .requestMatchers("/api/portal/**").hasRole("CLIENT")
                     .requestMatchers("/api/users/**", "/api/audit-logs/**").hasRole("ADMIN")
-                    .requestMatchers("/api/**").authenticated()
+                    .requestMatchers("/api/**").hasAnyRole("ADMIN", "MEMBER")
                     // Everything else is the static React app.
                     .anyRequest().permitAll())
             .exceptionHandling(e -> e
