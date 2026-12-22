@@ -14,7 +14,10 @@ A secure web app where many independent firms each manage their own clients, tea
 - **Clients.** Full CRUD with name, company, email, phone, address, notes, tags and status. You can search by name or company and filter by status or tag.
 - **Dated notes.** Each note shows its author and a server timestamp, so the whole team shares the client's history.
 - **Audit log.** Client create, update and delete are recorded with who, what, which record and when. The log is append-only and Admin-only.
-- **Responsive UI.** Works on desktop and mobile, with loading, error and success states.
+- **Dashboard.** The home page shows live numbers for your firm: clients by status (donut chart), new clients per week (bar chart), recently updated clients, the latest notes and popular tags. Everything is clickable and opens the matching filtered list.
+- **Interactive UI.** Click a client row for a slide-in quick view (change status or add a note without leaving the list). Sort by clicking column headers, search highlights matches as you type, and tags are clickable filters. Actions confirm with toast notifications, and deletes ask in a dialog.
+- **Dark mode and shortcuts.** Switch light/dark with the moon/sun button (remembered in the browser). Keyboard shortcuts: `/` search, `n` new client, `g` then `d` dashboard, `g` then `c` clients, `t` theme, `?` list of shortcuts.
+- **Responsive UI.** Works on desktop and mobile, with skeleton loaders, error and success states, and smooth transitions (turned off if your OS asks for reduced motion).
 
 ## Folder structure
 

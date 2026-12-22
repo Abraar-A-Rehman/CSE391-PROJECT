@@ -4,13 +4,17 @@ import { ROLES, type Role } from '../api/types'
 import { useCurrentUser } from '../auth/AuthContext'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { ErrorBanner, Spinner, SuccessBanner } from '../components/Feedback'
+import { Avatar } from '../components/Avatar'
+import { CopyButton } from '../components/CopyButton'
 import { Field } from '../components/Field'
+import { useToast } from '../components/Toast'
 import { useAsync, useMutation } from '../hooks/useAsync'
 import { formatDate, formatDateTime, roleLabel } from '../utils/format'
 
 /** Admin only: firm users and invitations. */
 export function TeamPage() {
   const me = useCurrentUser()
+  const toast = useToast()
   const users = useAsync(() => usersApi.list(), [])
   const invitations = useAsync(() => invitationsApi.list(), [])
   const [email, setEmail] = useState('')
@@ -19,7 +23,10 @@ export function TeamPage() {
   const [devLink, setDevLink] = useState<string | null>(null)
 
   const invite = useMutation(invitationsApi.create)
-  const revoke = useMutation(invitationsApi.revoke)
+  const revoke = useMutation(async (id: number) => {
+    await invitationsApi.revoke(id)
+    return true
+  })
   const changeRole = useMutation(usersApi.changeRole)
   const changeStatus = useMutation(usersApi.changeStatus)
   const inviteErrors = invite.error?.fieldMap ?? {}
@@ -33,6 +40,7 @@ export function TeamPage() {
     if (result) {
       setSuccess(result.emailSent ? `Invitation sent to ${result.invitation.email}.` : `Invitation created for ${result.invitation.email}.`)
       setDevLink(result.acceptUrl)
+      toast.success(`Invitation created for ${result.invitation.email}.`)
       setEmail('')
       invitations.reload()
     }
@@ -66,7 +74,10 @@ export function TeamPage() {
         {devLink && (
           <div className="alert alert-info">
             Email is not configured on this server (development mode). Share this link manually:{' '}
-            <code className="break">{devLink}</code>
+            <span className="copy-row">
+              <code className="break">{devLink}</code>
+              <CopyButton value={devLink} label="invitation link" />
+            </span>
           </div>
         )}
       </div>
@@ -99,9 +110,10 @@ export function TeamPage() {
                       <ConfirmButton
                         label="Revoke"
                         className="btn btn-small"
-                        confirmLabel="Revoke?"
+                        confirmLabel={`Revoke the invitation for ${i.email}?`}
+                        description="The link in their email will stop working."
                         onConfirm={async () => {
-                          await revoke.run(i.id)
+                          if (await revoke.run(i.id)) toast.success('Invitation revoked.')
                           invitations.reload()
                         }}
                       />
@@ -136,8 +148,13 @@ export function TeamPage() {
                   return (
                     <tr key={u.id}>
                       <td>
-                        {u.fullName}
-                        {self && <span className="muted"> (you)</span>}
+                        <span className="cell-name">
+                          <Avatar name={u.fullName} />
+                          <span>
+                            {u.fullName}
+                            {self && <span className="muted"> (you)</span>}
+                          </span>
+                        </span>
                       </td>
                       <td className="hide-sm">{u.email}</td>
                       <td>
@@ -147,7 +164,10 @@ export function TeamPage() {
                           disabled={self || changeRole.pending}
                           onChange={async (e) => {
                             const updated = await changeRole.run(u.id, e.target.value === 'ADMIN' ? 'ADMIN' : 'MEMBER')
-                            if (updated) users.reload()
+                            if (updated) {
+                              toast.success(`${u.fullName} is now ${roleLabel(updated.role).toLowerCase()}.`)
+                              users.reload()
+                            }
                           }}
                         >
                           {ROLES.map((r) => (
@@ -164,7 +184,10 @@ export function TeamPage() {
                           disabled={self || changeStatus.pending}
                           onClick={async () => {
                             const updated = await changeStatus.run(u.id, !u.enabled)
-                            if (updated) users.reload()
+                            if (updated) {
+                              toast.success(`${u.fullName} was ${updated.enabled ? 'enabled' : 'disabled'}.`)
+                              users.reload()
+                            }
                           }}
                         >
                           {u.enabled ? 'Active · Disable' : 'Disabled · Enable'}
