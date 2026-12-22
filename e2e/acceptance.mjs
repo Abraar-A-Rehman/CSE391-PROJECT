@@ -128,6 +128,28 @@ const apiStatus = await member.evaluate(async () => (await fetch('/api/audit-log
 if (apiStatus !== 403) throw new Error('member audit API status ' + apiStatus)
 log('TEST 6 member joined, sees clients, blocked from admin pages and API (403)')
 
+// Client role on the Team page: invite a client, accept, land in the portal
+await admin.goto(BASE + '/team')
+await admin.fill('#invite-email', 'mary@operahouse.test')
+await admin.selectOption('#invite-role', 'CLIENT')
+await admin.getByRole('button', { name: 'Send invitation' }).click()
+await expectText(admin, 'Choose a client first.')
+await admin.locator('#invite-client option', { hasText: 'Mary Wong' }).waitFor({ state: 'attached' })
+await admin.selectOption('#invite-client', { label: 'Mary Wong (Opera House Ltd)' })
+await admin.screenshot({ path: SHOTS + '05b-team-invite-client.png', fullPage: true })
+await admin.getByRole('button', { name: 'Send invitation' }).click()
+await expectText(admin, 'Invitation created for mary@operahouse.test')
+const clientLink = await admin.locator('code.break').innerText()
+const portal = await ctx()
+await portal.goto(clientLink)
+await expectText(portal, 'follow the progress of your cases')
+await portal.fill('#fullName', 'Mary Wong'); await portal.fill('#password', 'Password321')
+await portal.getByRole('button', { name: 'Accept invitation' }).click()
+await portal.waitForURL(/\/portal/)
+const portalStatus = await portal.evaluate(async () => (await fetch('/api/clients')).status)
+if (portalStatus !== 403) throw new Error('client login clients API status ' + portalStatus)
+log('client invited from the Team page lands in the portal, blocked from staff API (403)')
+
 // TEST 7: second firm cannot see firm 1
 const other = await ctx()
 await other.goto(BASE + '/register')

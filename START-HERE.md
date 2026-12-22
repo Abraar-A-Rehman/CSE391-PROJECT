@@ -50,6 +50,15 @@ There is one sign-in page for everyone. The app opens the right screen for each 
 
 Already set up with older demo data? Import only `database/seed-ishtique-legals.sql` to add Ishtique Legals. It keeps your existing data.
 
+## 5. Invite a client from the Team page
+
+1. Sign in as an admin, for example `admin@ishtique.test`. Open **Team**.
+2. Type the client's email. In **Role**, choose **Client**.
+3. A second box appears. Choose which client record this login is for.
+4. Click **Send invitation**. No email is sent on your own computer, so the link is shown on the screen. Copy it.
+5. Open the link in a private (incognito) window. Enter a name and a password.
+6. The client portal opens. It shows only that client's cases and the updates staff marked as visible to the client.
+
 ## If something goes wrong
 
 - **502 error when signing in:** the backend is still starting. Wait for `Started ClientAppApplication`.

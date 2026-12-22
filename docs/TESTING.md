@@ -58,7 +58,7 @@ On Windows use `mvnw.cmd` instead of `./mvnw`.
 | `AuditLogTest` | Delete recorded with user, action, record id/name, timestamp; create/update recorded with field changes; audit can't be modified via API; members can't read audit | **Test 8** |
 | `CasesTest` | Admins manage case types, Members only read them (403); duplicate type name 409; a used type can't be deleted, only deactivated; inactive type can't be used; case references `CASE-<year>-0001…` per firm, ignored if sent; 8 parallel creates get 8 different references; case shows its client and can be listed per client; history records opened, assigned, stage changes, edits and notes with actor and time, newest first; progress 25/50/75%; stale `version` 409; history and cases can't be deleted via API; only active staff can be assigned | new |
 | `ArchivingTest` | Member archives a client → its open cases are archived and both disappear from default lists but show under `archived=true`; archived client/case is read-only (409); a case can't be restored while its client is archived; restoring the client restores only the cases archived with it; audit has `CLIENT_ARCHIVED` / `CLIENT_RESTORED`; clients with cases or portal logins can't be deleted (409); double archive/restore 409 | new |
-| `ClientPortalTest` | A Member invites a client contact; the CLIENT login sees only its own client's non-archived cases with progress; only client-visible history (no internal notes, no `version`, no visibility flags); another client's or archived case 404; CLIENT gets 403 on every staff endpoint and staff get 403 on the portal; CLIENT role can't be given via normal invitations or role change; disabling a portal login ends its session; archived clients can't get portal invitations | new |
+| `ClientPortalTest` | A Member invites a client contact; the CLIENT login sees only its own client's non-archived cases with progress; only client-visible history (no internal notes, no `version`, no visibility flags); another client's or archived case 404; CLIENT gets 403 on every staff endpoint and staff get 403 on the portal; an Admin can invite a client from the Team form by choosing the Client role and a client record (missing client 400, other firm's client 404, archived 409, Member 403); CLIENT role can't be given via role change; disabling a portal login ends its session; archived clients can't get portal invitations | new |
 | `TenantIsolationTest` (new tests) | Firm A gets 404 on Firm B's cases, history, case types, archive/restore, portal users and portal invitations, and when using Firm B ids inside its own requests; a Firm B portal login can't open Firm A cases; MySQL rejects cross-firm cases, history rows and portal links | **Test 7** |
 
 ## 2. Browser acceptance run-through
@@ -86,6 +86,7 @@ Output from the last run:
 ✓ TEST 4 search by name and company works
 ✓ TEST 5 change on device 2 visible on device 1
 ✓ TEST 6 member joined, sees clients, blocked from admin pages and API (403)
+✓ client invited from the Team page lands in the portal, blocked from staff API (403)
 ✓ TEST 7 other firm gets 404 for firm 1 client
 ✓ TEST 8 audit row: … Mia Member mia@harbour.test Deleted client John Smith #1
 ✓ account page shows 2 signed-in devices
@@ -108,7 +109,7 @@ Use two different browsers (or one normal + one private window) and a phone.
 8. Delete a client as the member → as Admin, open Audit log → the deletion shows the member, the client name/id and the time.
 9. As Admin, open **Case types** and add a type. Open a client → **New case** → the case gets an id like `CASE-2026-0001` and shows on the client page.
 10. On the case page, click **Move to "In progress"**, add one internal note and one note with **Visible to the client** ticked → both appear in the case history with your name and the time.
-11. On the client page, invite a contact to the client portal → open the link in a private window and accept → the portal shows only this client's cases, the progress bar, and the shared note but not the internal one. Opening `/clients` sends the client back to the portal.
+11. On the **Team** page choose the role **Client** and pick the client (or use the invite box on the client page) → open the link in a private window and accept → the portal shows only this client's cases, the progress bar, and the shared note but not the internal one. Opening `/clients` sends the client back to the portal.
 12. Archive the client → it disappears from Clients and its open cases disappear from Cases; both appear under the **Archived** filter/tab; Restore brings them back.
 
 ## Continuous integration

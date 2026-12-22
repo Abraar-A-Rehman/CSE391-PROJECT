@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { invitationsApi, usersApi } from '../api/endpoints'
+import { clientsApi, invitationsApi, usersApi } from '../api/endpoints'
 import { Link } from 'react-router'
-import { ROLES, type Role } from '../api/types'
+import { INVITE_ROLES, ROLES, type Role } from '../api/types'
 import { useCurrentUser } from '../auth/AuthContext'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { ErrorBanner, Spinner, SuccessBanner } from '../components/Feedback'
@@ -20,6 +20,11 @@ export function TeamPage() {
   const invitations = useAsync(() => invitationsApi.list(), [])
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<Role>('MEMBER')
+  const [clientId, setClientId] = useState('')
+  const [clientMissing, setClientMissing] = useState(false)
+  // Only needed for the Client role: the firm's clients that are not archived.
+  const invitingClient = role === 'CLIENT'
+  const clients = useAsync(() => (invitingClient ? clientsApi.allActive() : Promise.resolve(null)), [invitingClient])
   const [success, setSuccess] = useState<string | null>(null)
   const [devLink, setDevLink] = useState<string | null>(null)
 
@@ -37,12 +42,17 @@ export function TeamPage() {
     e.preventDefault()
     setSuccess(null)
     setDevLink(null)
-    const result = await invite.run(email, role)
+    if (invitingClient && !clientId) {
+      setClientMissing(true)
+      return
+    }
+    const result = await invite.run(email, role, invitingClient ? Number(clientId) : null)
     if (result) {
       setSuccess(result.emailSent ? `Invitation sent to ${result.invitation.email}.` : `Invitation created for ${result.invitation.email}.`)
       setDevLink(result.acceptUrl)
       toast.success(`Invitation created for ${result.invitation.email}.`)
       setEmail('')
+      setClientId('')
       invitations.reload()
     }
   }
@@ -58,14 +68,57 @@ export function TeamPage() {
             <input id="invite-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
           <Field label="Role" htmlFor="invite-role">
-            <select id="invite-role" value={role} onChange={(e) => setRole(e.target.value === 'ADMIN' ? 'ADMIN' : 'MEMBER')}>
-              {ROLES.map((r) => (
+            <select
+              id="invite-role"
+              value={role}
+              onChange={(e) => {
+                const chosen = INVITE_ROLES.find((r) => r === e.target.value)
+                if (chosen) setRole(chosen)
+                setClientMissing(false)
+              }}
+            >
+              {INVITE_ROLES.map((r) => (
                 <option key={r} value={r}>
                   {roleLabel(r)}
                 </option>
               ))}
             </select>
           </Field>
+          {invitingClient && (
+            <div className="inline-form-row">
+              <Field
+                label="Which client is this login for?"
+                htmlFor="invite-client"
+                error={clientMissing ? 'Choose a client first.' : undefined}
+                hint="They sign in to the client portal. They see only this client's cases and the updates you mark as visible to the client."
+              >
+                <select
+                  id="invite-client"
+                  required
+                  value={clientId}
+                  disabled={clients.loading}
+                  onChange={(e) => {
+                    setClientId(e.target.value)
+                    setClientMissing(false)
+                  }}
+                >
+                  <option value="">{clients.loading ? 'Loading clients…' : 'Choose a client…'}</option>
+                  {(clients.data ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                      {c.company ? ` (${c.company})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {clients.data?.length === 0 && (
+                <p className="muted small">
+                  You have no clients yet. <Link to="/clients/new">Add the client</Link> first, then invite them here.
+                </p>
+              )}
+              <ErrorBanner error={clients.error} onRetry={clients.reload} />
+            </div>
+          )}
           <button type="submit" className="btn btn-primary" disabled={invite.pending}>
             {invite.pending ? 'Sending…' : 'Send invitation'}
           </button>
@@ -104,7 +157,15 @@ export function TeamPage() {
                 {invitations.data.map((i) => (
                   <tr key={i.id}>
                     <td>{i.email}</td>
-                    <td>{roleLabel(i.role)}</td>
+                    <td>
+                      {roleLabel(i.role)}
+                      {i.clientId && (
+                        <>
+                          {' · '}
+                          <Link to={`/clients/${i.clientId}`}>view client</Link>
+                        </>
+                      )}
+                    </td>
                     <td className="hide-sm">{i.invitedBy}</td>
                     <td>{formatDateTime(i.expiresAt)}</td>
                     <td>

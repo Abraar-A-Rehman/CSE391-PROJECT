@@ -62,6 +62,15 @@ export interface ClientSearch {
 
 export const clientsApi = {
   search: (s: ClientSearch) => http.get<Page<Client>>(`/api/clients${query({ ...s })}`),
+  /** Every client that is not archived, by name. The API returns at most 100 per page, so this reads all pages. */
+  allActive: async (): Promise<Client[]> => {
+    const all: Client[] = []
+    for (let page = 0; ; page++) {
+      const result = await clientsApi.search({ page, size: 100, sort: 'name', direction: 'asc' })
+      all.push(...result.items)
+      if (page + 1 >= result.totalPages) return all
+    }
+  },
   get: (id: number) => http.get<Client>(`/api/clients/${id}`),
   create: (body: ClientInput) => http.post<Client>('/api/clients', body),
   update: (id: number, body: ClientInput) => http.put<Client>(`/api/clients/${id}`, body),
@@ -124,7 +133,9 @@ export const usersApi = {
 
 export const invitationsApi = {
   list: () => http.get<Invitation[]>('/api/invitations'),
-  create: (email: string, role: Role) => http.post<InvitationCreated>('/api/invitations', { email, role }),
+  /** clientId is needed for (and only for) the CLIENT role. */
+  create: (email: string, role: Role, clientId: number | null) =>
+    http.post<InvitationCreated>('/api/invitations', { email, role, clientId }),
   revoke: (id: number) => http.delete(`/api/invitations/${id}`),
   preview: (token: string) => http.get<InvitationPreview>(`/api/invitations/preview${query({ token })}`),
   accept: (token: string, fullName: string, password: string) =>

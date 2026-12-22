@@ -77,14 +77,14 @@ Password rule: 10–72 characters with at least one letter and one number.
 | Method | Path | Access | Body | Response |
 |---|---|---|---|---|
 | GET | `/api/invitations` | ADMIN | – | pending `Invitation[]` |
-| POST | `/api/invitations` | ADMIN | `{email, role}` (`ADMIN` or `MEMBER`; `CLIENT` gives 400) | 201 `{invitation, emailSent, acceptUrl}` |
+| POST | `/api/invitations` | ADMIN | `{email, role, clientId?}`; `CLIENT` needs `clientId` (400 without it, 404 if it is not a client of this firm, 409 if archived); `ADMIN` / `MEMBER` must not send it (400) | 201 `{invitation, emailSent, acceptUrl}` |
 | DELETE | `/api/invitations/{id}` | ADMIN | – | 204 (revoke) |
 | GET | `/api/invitations/preview?token=…` | public | – | `{firmName, email, role, expiresAt}`; 404 invalid/used, 410 expired |
 | POST | `/api/invitations/accept` | public | `{token, fullName, password}` | 201 `Me`; creates the user and signs in |
 
 `acceptUrl` is only returned when SMTP is not configured (development). In production it is `null` and the link is only in the email.
 
-Client-portal invitations are created from the client instead: `POST /api/clients/{id}/portal-invitations` (below). They use the same preview and accept endpoints; accepting creates a CLIENT login linked to that client.
+Client-portal invitations can also be created from the client's page: `POST /api/clients/{id}/portal-invitations` (below), which Members can use too. Both ways use the same preview and accept endpoints; accepting creates a CLIENT login linked to that client.
 
 ## Clients
 

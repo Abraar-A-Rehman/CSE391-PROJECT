@@ -198,6 +198,7 @@ input:disabled { background: var(--bg); }
 .form-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 .inline-form { display: grid; grid-template-columns: 2fr 1fr auto; gap: 0 0.75rem; align-items: end; }
 .inline-form .btn { margin-bottom: 1rem; }
+.inline-form-row { grid-column: 1 / -1; }
 .password-wrap { position: relative; display: flex; }
 .password-wrap input { padding-right: 4.2rem; }
 .password-wrap button { position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%); }

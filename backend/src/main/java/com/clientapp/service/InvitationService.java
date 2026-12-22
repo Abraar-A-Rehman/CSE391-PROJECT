@@ -82,7 +82,13 @@ public class InvitationService {
     @Transactional
     public InvitationCreatedResponse create(CreateInvitationRequest req) {
         if (req.role() == Role.CLIENT) {
-            throw new BadRequestException("Invite client portal users from the client's page.");
+            if (req.clientId() == null) {
+                throw new BadRequestException("Choose which client this login belongs to.");
+            }
+            return createClientPortalInvitation(req.clientId(), req.email());
+        }
+        if (req.clientId() != null) {
+            throw new BadRequestException("Only a Client invitation can be linked to a client.");
         }
         return send(req.email(), req.role(), null, null);
     }

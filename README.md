@@ -15,7 +15,7 @@ A secure web app where many independent firms each manage their own clients, tea
 - **Dated notes.** Each note shows its author and a server timestamp, so the whole team shares the client's history.
 - **Cases.** Each case belongs to one client, has a firm-defined case type, and gets a unique readable id such as `CASE-2026-0001`. Cases move through four stages (Open → In progress → Awaiting client → Completed) with a progress bar.
 - **Case history.** Every case keeps an append-only timeline: opened, stage changes, assignment, edits, notes, archive and restore, each with who and when.
-- **Client portal.** Staff can invite a client's contact. The contact signs in and sees only that client's cases, their progress, and the updates staff chose to share. Internal notes stay private.
+- **Client portal.** Staff can invite a client's contact, from the Team page (role **Client**) or from the client's page. The contact signs in and sees only that client's cases, their progress, and the updates staff chose to share. Internal notes stay private.
 - **Archive instead of delete.** Clients and cases can be archived and restored. Archived records are hidden from the default lists (see the Archived filter) and kept read-only. Archiving a client archives its open cases too.
 - **Audit log.** Client and case changes are recorded with who, what, which record and when. The log is append-only and Admin-only.
 - **Dashboard.** The home page shows live numbers for your firm: clients by status (donut chart), new clients per week (bar chart), recently updated clients, the latest notes and popular tags. Everything is clickable and opens the matching filtered list.
@@ -103,7 +103,7 @@ Start the backend first and wait until it is ready. If you sign in too early you
 
 Open **http://localhost:5173**. Create a firm or sign in with a demo login.
 
-In local development, invitation emails are not sent. When you invite someone on the **Team** page (staff) or from a client's page (client portal), the invitation link appears on the screen instead, and it is also printed in the backend terminal.
+In local development, invitation emails are not sent. When you invite someone on the **Team** page (staff or client) or from a client's page (client portal), the invitation link appears on the screen instead, and it is also printed in the backend terminal.
 
 ### Demo logins (after importing `database/seed.sql`)
 

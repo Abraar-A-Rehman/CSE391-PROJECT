@@ -44,7 +44,7 @@ Because the session is a cookie, the app uses Spring Security's SPA CSRF protect
 - Only the **SHA-256 hash** of the token is stored. A database leak does not reveal usable links.
 - Single use, expires after `INVITATION_VALIDITY` (default 72 hours), revocable by an admin. Re-inviting the same email revokes the older invitation.
 - The invited email cannot be changed by the invitee; the role (and for client-portal invitations, the linked client) comes from the invitation, not from the request.
-- The CLIENT role can only be created through a client-portal invitation (`POST /api/clients/{id}/portal-invitations`). It cannot be chosen in a normal invitation, and an Admin cannot change a staff user into a client login or back.
+- The CLIENT role can only be created through an invitation that is linked to a client record: the Team page form (`POST /api/invitations` with `clientId`, Admin only) or the client's page (`POST /api/clients/{id}/portal-invitations`). The server checks that the client belongs to the inviter's firm and is not archived. An Admin cannot change a staff user into a client login or back.
 
 ## Other protections
 

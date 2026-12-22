@@ -17,7 +17,7 @@ export function statusLabel(s: ClientStatus): string {
 }
 
 export function roleLabel(r: Role): string {
-  return { ADMIN: 'Admin', MEMBER: 'Member', CLIENT: 'Client portal' }[r]
+  return { ADMIN: 'Admin', MEMBER: 'Member', CLIENT: 'Client' }[r]
 }
 
 export function actionLabel(a: AuditAction): string {

@@ -14,9 +14,11 @@ public final class InvitationDtos {
     private InvitationDtos() {
     }
 
+    /** clientId is required when role is CLIENT (which client record the login belongs to), and not allowed otherwise. */
     public record CreateInvitationRequest(
             @NotBlank @Email @Size(max = 254) String email,
-            @NotNull Role role) { }
+            @NotNull Role role,
+            Long clientId) { }
 
     /** clientId is only set for CLIENT (portal) invitations. */
     public record InvitationResponse(Long id, String email, Role role, String invitedBy,

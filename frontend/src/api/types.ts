@@ -15,8 +15,10 @@ export type AuditAction =
   | 'CASE_RESTORED'
 
 export const CLIENT_STATUSES: readonly ClientStatus[] = ['LEAD', 'ACTIVE', 'INACTIVE']
-/** Staff roles an Admin can assign on the Team page. CLIENT logins are invited from a client's page. */
+/** Staff roles an Admin can give an existing user. A client login never becomes staff, or the other way round. */
 export const ROLES: readonly Role[] = ['MEMBER', 'ADMIN']
+/** Roles that can be chosen when inviting someone. CLIENT also needs a client record. */
+export const INVITE_ROLES: readonly Role[] = ['MEMBER', 'ADMIN', 'CLIENT']
 export const AUDIT_ACTIONS: readonly AuditAction[] = [
   'CLIENT_CREATED',
   'CLIENT_UPDATED',
@@ -108,6 +110,8 @@ export interface Invitation {
   invitedBy: string
   createdAt: string
   expiresAt: string
+  /** Only set for CLIENT invitations. */
+  clientId: number | null
 }
 
 export interface InvitationCreated {

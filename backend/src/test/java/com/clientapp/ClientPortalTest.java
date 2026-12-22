@@ -56,6 +56,67 @@ class ClientPortalTest extends IntegrationTestBase {
         assertThat(portal.get("/api/portal/cases/" + myArchived).status()).isEqualTo(404);
     }
 
+    /** The Team page: role "Client" plus the client record the login belongs to. */
+    @Test
+    void adminInvitesAClientFromTheTeamInvitationForm() {
+        TestDevice admin = registerFirm("Team Invite Firm", uniqueEmail("team"));
+        long type = createCaseType(admin, "Tax return");
+        long mine = createClient(admin, "Mine", "Co");
+        long other = createClient(admin, "Other", "Co");
+        long myCase = createCase(admin, mine, type, "My return");
+        long otherCase = createCase(admin, other, type, "Their return");
+        admin.post("/api/cases/" + myCase + "/notes", Map.of("body", "Internal only"));
+        admin.post("/api/cases/" + myCase + "/notes", Map.of("body", "Shared update", "visibleToClient", true));
+
+        String email = uniqueEmail("teamclient");
+        TestDevice.Response inv = admin.post("/api/invitations",
+                Map.of("email", email, "role", "CLIENT", "clientId", mine));
+        assertThat(inv.status()).as(inv.body()).isEqualTo(201);
+        assertThat(inv.json().get("invitation").get("clientId").asLong()).isEqualTo(mine);
+        assertThat(admin.get("/api/invitations").json().get(0).get("role").asString()).isEqualTo("CLIENT");
+
+        TestDevice portal = newDevice();
+        // Extra fields in the accept request are ignored: role and client come from the invitation.
+        TestDevice.Response accepted = portal.post("/api/invitations/accept", Map.of(
+                "token", tokenFrom(inv.json().get("acceptUrl").asString()), "fullName", "Team Client",
+                "password", PASSWORD, "role", "ADMIN", "clientId", other));
+        assertThat(accepted.status()).as(accepted.body()).isEqualTo(201);
+        assertThat(accepted.json().get("role").asString()).isEqualTo("CLIENT");
+        assertThat(accepted.json().get("client").get("id").asLong()).isEqualTo(mine);
+
+        assertThat(portal.get("/api/portal/cases").json().size()).isEqualTo(1);
+        assertThat(portal.get("/api/portal/cases/" + myCase).body())
+                .contains("Shared update").doesNotContain("Internal only");
+        assertThat(portal.get("/api/portal/cases/" + otherCase).status()).isEqualTo(404);
+        assertThat(portal.get("/api/clients").status()).isEqualTo(403);
+    }
+
+    @Test
+    void teamInvitationForAClientIsValidatedAgainstTheInvitersFirm() {
+        TestDevice admin = registerFirm("Firm One", uniqueEmail("one"));
+        TestDevice otherAdmin = registerFirm("Firm Two", uniqueEmail("two"));
+        long mine = createClient(admin, "Mine", "Co");
+        long foreign = createClient(otherAdmin, "Foreign", "Co");
+
+        // Another firm's client looks exactly like one that does not exist.
+        for (long id : new long[] {foreign, 999_999L}) {
+            assertThat(admin.post("/api/invitations",
+                    Map.of("email", uniqueEmail("x"), "role", "CLIENT", "clientId", id)).status()).isEqualTo(404);
+        }
+        // Staff invitations cannot carry a client.
+        assertThat(admin.post("/api/invitations",
+                Map.of("email", uniqueEmail("x"), "role", "MEMBER", "clientId", mine)).status()).isEqualTo(400);
+        // Members cannot use the Team invitation form, whatever the role.
+        TestDevice member = inviteAndAccept(admin, uniqueEmail("onem"), "MEMBER");
+        assertThat(member.post("/api/invitations",
+                Map.of("email", uniqueEmail("x"), "role", "CLIENT", "clientId", mine)).status()).isEqualTo(403);
+
+        admin.post("/api/clients/" + mine + "/archive", Map.of());
+        assertThat(admin.post("/api/invitations",
+                Map.of("email", uniqueEmail("x"), "role", "CLIENT", "clientId", mine)).status()).isEqualTo(409);
+        assertThat(admin.get("/api/invitations").json().size()).isZero();
+    }
+
     @Test
     void clientLoginsCannotReachAnyStaffEndpoint() {
         TestDevice admin = registerFirm("Locked Firm", uniqueEmail("locked"));
@@ -87,7 +148,7 @@ class ClientPortalTest extends IntegrationTestBase {
     }
 
     @Test
-    void clientRoleCanOnlyBeGrantedThroughAClientInvitation() {
+    void clientRoleNeedsAClientRecordAndCannotBeSwappedWithStaffRoles() {
         TestDevice admin = registerFirm("Role Firm", uniqueEmail("role"));
         long client = createClient(admin, "Role Client", "Co");
         assertThat(admin.post("/api/invitations", Map.of("email", uniqueEmail("c"), "role", "CLIENT")).status())

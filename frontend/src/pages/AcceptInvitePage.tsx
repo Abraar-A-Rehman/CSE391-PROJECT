@@ -34,7 +34,7 @@ export function AcceptInvitePage() {
     <div className="auth-page">
       <div className="card auth-card">
         <AuthBrand />
-        <h1>Join your team</h1>
+        <h1>{preview.data?.role === 'CLIENT' ? 'Set up your client login' : 'Join your team'}</h1>
         {preview.loading && <Spinner label="Checking invitation…" />}
         {preview.error && (
           <>
@@ -46,10 +46,16 @@ export function AcceptInvitePage() {
         )}
         {preview.data && (
           <form onSubmit={submit} noValidate>
-            <p>
-              You have been invited to join <strong>{preview.data.firmName}</strong> as{' '}
-              <strong>{roleLabel(preview.data.role)}</strong>.
-            </p>
+            {preview.data.role === 'CLIENT' ? (
+              <p>
+                <strong>{preview.data.firmName}</strong> has invited you to follow the progress of your cases online.
+              </p>
+            ) : (
+              <p>
+                You have been invited to join <strong>{preview.data.firmName}</strong> as{' '}
+                <strong>{roleLabel(preview.data.role)}</strong>.
+              </p>
+            )}
             <ErrorBanner error={accept.error} />
             <Field label="Email" htmlFor="email">
               <input id="email" value={preview.data.email} disabled />
