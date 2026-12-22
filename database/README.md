@@ -8,7 +8,8 @@ Everything about the database lives in this folder.
 | `migrations/V2__spring_session.sql` | Tables that store login sessions (Spring Session). |
 | `migrations/V3__cases_history_archiving_portal.sql` | Cases, case types, case history, case-id counters, archiving, client-portal logins. |
 | `schema.sql` | V1 + V2 + V3 in one file, with `CREATE DATABASE`. Import it in phpMyAdmin. |
-| `seed.sql` | Optional demo data: 2 firms, 3 staff + 2 client-portal logins, 14 clients (1 archived), 8 case types, 7 cases (2 archived) with history, notes and audit rows. Needs an empty database. |
+| `seed.sql` | Optional demo data: 3 firms, 5 staff + 3 client-portal logins, 19 clients (2 archived), 12 case types, 13 cases (3 archived) with history, notes and audit rows. Needs an empty database. |
+| `seed-ishtique-legals.sql` | Only the Ishtique Legals demo firm. Import once to add it to an existing database without losing data. Not needed after the current `seed.sql`, which already includes it. |
 | `er-diagram.png` | Picture of the original tables (V1) and how they connect. The diagram in `docs/ARCHITECTURE.md` also shows the V3 tables. |
 
 The backend runs the files in `migrations/` automatically (with Flyway) the first time it starts, so importing `schema.sql` is optional. Use whichever way you prefer:
@@ -18,7 +19,7 @@ The backend runs the files in `migrations/` automatically (with Flyway) the firs
 
 **Upgrading an existing database:** if the backend has run before, just start the new version: Flyway applies V3 on top of your data. To load the new demo data, drop the `clientapp` database, start the backend once (or import `schema.sql`), then import `seed.sql`.
 
-Demo logins from `seed.sql` all use the password `Password123`: `admin@harbour.test`, `member@harbour.test`, `admin@bondi.test` (staff) and `client@harbour.test`, `client@bondi.test` (client portal).
+Demo logins from `seed.sql` all use the password `Password123`: `admin@harbour.test`, `member@harbour.test`, `admin@bondi.test`, `admin@ishtique.test`, `member@ishtique.test` (staff) and `client@harbour.test`, `client@bondi.test`, `client@ishtique.test` (client portal).
 
 ## Tables
 

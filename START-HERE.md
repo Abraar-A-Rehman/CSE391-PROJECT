@@ -44,6 +44,11 @@ There is one sign-in page for everyone. The app opens the right screen for each 
 | `client@harbour.test` | **Client** (John Smith) | Client portal: only this client's cases |
 | `admin@bondi.test` | Admin of a second firm | Only Bondi's data |
 | `client@bondi.test` | **Client** (Sarah Brown) | Client portal: only this client's cases |
+| `admin@ishtique.test` | Admin of Ishtique Legals | Dashboard, clients, cases, team, audit log |
+| `member@ishtique.test` | Member (staff) of Ishtique Legals | Dashboard, clients, cases |
+| `client@ishtique.test` | **Client** (Rafi Chowdhury) | Client portal: only this client's cases |
+
+Already set up with older demo data? Import only `database/seed-ishtique-legals.sql` to add Ishtique Legals. It keeps your existing data.
 
 ## If something goes wrong
 

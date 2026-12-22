@@ -116,6 +116,9 @@ All use the password `Password123`.
 | `client@harbour.test` | Client portal for John Smith | Only John Smith's cases and progress |
 | `admin@bondi.test` | Admin, Bondi Legal | A second firm: sees none of Harbour's data |
 | `client@bondi.test` | Client portal for Sarah Brown | |
+| `admin@ishtique.test` | Admin, Ishtique Legals | A third firm, a law firm with its own clients and cases |
+| `member@ishtique.test` | Member, Ishtique Legals | |
+| `client@ishtique.test` | Client portal for Rafi Chowdhury | Only Rafi Chowdhury's cases and progress |
 
 **Already ran the app before this update?** The backend upgrades your database automatically on the next start (migration V3). The new demo data needs an empty database: in phpMyAdmin drop the `clientapp` database, start the backend once, stop it, then import `database/seed.sql`.
 
