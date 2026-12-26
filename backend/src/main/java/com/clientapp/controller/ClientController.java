@@ -2,13 +2,18 @@ package com.clientapp.controller;
 
 import com.clientapp.dto.ClientDtos.ClientRequest;
 import com.clientapp.dto.ClientDtos.ClientResponse;
+import com.clientapp.dto.ClientDtos.PortalInvitationRequest;
+import com.clientapp.dto.ClientDtos.PortalUserResponse;
+import com.clientapp.dto.InvitationDtos.InvitationCreatedResponse;
 import com.clientapp.dto.NoteDtos.CreateNoteRequest;
 import com.clientapp.dto.NoteDtos.NoteResponse;
 import com.clientapp.dto.PageResponse;
 import com.clientapp.entity.ClientStatus;
 import com.clientapp.service.ClientService;
+import com.clientapp.service.InvitationService;
 import com.clientapp.service.NoteService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -31,21 +36,24 @@ public class ClientController {
 
     private final ClientService clients;
     private final NoteService notes;
+    private final InvitationService invitations;
 
-    public ClientController(ClientService clients, NoteService notes) {
+    public ClientController(ClientService clients, NoteService notes, InvitationService invitations) {
         this.clients = clients;
         this.notes = notes;
+        this.invitations = invitations;
     }
 
     @GetMapping
     public PageResponse<ClientResponse> search(@RequestParam(required = false) @Size(max = 100) String q,
                                                @RequestParam(required = false) ClientStatus status,
                                                @RequestParam(required = false) @Size(max = 40) String tag,
+                                               @RequestParam(defaultValue = "false") @Pattern(regexp = "true|false|all") String archived,
                                                @RequestParam(defaultValue = "0") int page,
                                                @RequestParam(defaultValue = "20") int size,
                                                @RequestParam(defaultValue = "name") String sort,
                                                @RequestParam(defaultValue = "asc") String direction) {
-        return clients.search(q, status, tag, page, size, sort, direction);
+        return clients.search(q, status, tag, ArchiveFilter.parse(archived), page, size, sort, direction);
     }
 
     @GetMapping("/tags")
@@ -72,6 +80,29 @@ public class ClientController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         clients.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/archive")
+    public ClientResponse archive(@PathVariable Long id) {
+        return clients.archive(id);
+    }
+
+    @PostMapping("/{id}/restore")
+    public ClientResponse restore(@PathVariable Long id) {
+        return clients.restore(id);
+    }
+
+    /** Client-portal logins linked to this client. */
+    @GetMapping("/{id}/portal-users")
+    public List<PortalUserResponse> portalUsers(@PathVariable Long id) {
+        return clients.portalUsers(id);
+    }
+
+    /** Invites a contact of this client to the client portal (Admin or Member). */
+    @PostMapping("/{id}/portal-invitations")
+    public ResponseEntity<InvitationCreatedResponse> invitePortalUser(@PathVariable Long id,
+                                                                      @Valid @RequestBody PortalInvitationRequest req) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(invitations.createClientPortalInvitation(id, req.email()));
     }
 
     @GetMapping("/{id}/notes")

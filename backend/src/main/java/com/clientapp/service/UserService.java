@@ -36,6 +36,9 @@ public class UserService {
     @Transactional
     public UserResponse changeRole(Long userId, Role role) {
         User user = loadOther(userId);
+        if (role == Role.CLIENT || user.getRole() == Role.CLIENT) {
+            throw new BadRequestException("Client portal logins cannot be changed to or from a staff role.");
+        }
         if (user.getRole() == Role.ADMIN && role != Role.ADMIN) {
             requireAnotherAdmin(user);
         }

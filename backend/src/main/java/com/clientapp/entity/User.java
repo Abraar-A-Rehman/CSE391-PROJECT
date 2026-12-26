@@ -39,6 +39,10 @@ public class User extends TenantOwnedEntity {
     @Column(name = "failed_login_count", nullable = false)
     private int failedLoginCount;
 
+    /** Only for CLIENT users: the client record this portal login belongs to. */
+    @Column(name = "client_id", updatable = false)
+    private Long clientId;
+
     @Column(name = "locked_until")
     private Instant lockedUntil;
 
@@ -59,6 +63,13 @@ public class User extends TenantOwnedEntity {
         this.role = role;
         this.createdAt = Times.now();
         this.updatedAt = this.createdAt;
+    }
+
+    /** A client-portal login, linked to one client of the firm. */
+    public static User clientPortalUser(Long firmId, String email, String passwordHash, String fullName, Long clientId) {
+        User user = new User(firmId, email, passwordHash, fullName, Role.CLIENT);
+        user.clientId = clientId;
+        return user;
     }
 
     @PreUpdate
@@ -88,6 +99,7 @@ public class User extends TenantOwnedEntity {
     public String getPasswordHash() { return passwordHash; }
     public String getFullName() { return fullName; }
     public Role getRole() { return role; }
+    public Long getClientId() { return clientId; }
     public boolean isEnabled() { return enabled; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getLockedUntil() { return lockedUntil; }

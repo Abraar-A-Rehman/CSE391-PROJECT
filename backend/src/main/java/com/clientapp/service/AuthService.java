@@ -1,5 +1,6 @@
 package com.clientapp.service;
 
+import com.clientapp.dto.AuthDtos.ClientSummary;
 import com.clientapp.dto.AuthDtos.FirmSummary;
 import com.clientapp.dto.AuthDtos.LoginRequest;
 import com.clientapp.dto.AuthDtos.MeResponse;
@@ -10,6 +11,7 @@ import com.clientapp.entity.User;
 import com.clientapp.exception.ConflictException;
 import com.clientapp.exception.TooManyAttemptsException;
 import com.clientapp.exception.UnauthenticatedException;
+import com.clientapp.repository.ClientRepository;
 import com.clientapp.repository.FirmRepository;
 import com.clientapp.repository.UserRepository;
 import com.clientapp.security.AppUserPrincipal;
@@ -32,14 +34,17 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final LoginAttemptService loginAttempts;
+    private final ClientRepository clients;
 
     public AuthService(FirmRepository firms, UserRepository users, PasswordEncoder passwordEncoder,
-                       AuthenticationManager authenticationManager, LoginAttemptService loginAttempts) {
+                       AuthenticationManager authenticationManager, LoginAttemptService loginAttempts,
+                       ClientRepository clients) {
         this.firms = firms;
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.loginAttempts = loginAttempts;
+        this.clients = clients;
     }
 
     public static String normalizeEmail(String email) {
@@ -87,7 +92,10 @@ public class AuthService {
                 .filter(User::isEnabled)
                 .orElseThrow(() -> new UnauthenticatedException("Your account is no longer active."));
         Firm firm = firms.findById(user.getFirmId()).orElseThrow(UnauthenticatedException::new);
+        ClientSummary client = user.getClientId() == null ? null
+                : clients.findByIdAndFirmId(user.getClientId(), user.getFirmId())
+                        .map(c -> new ClientSummary(c.getId(), c.getName())).orElse(null);
         return new MeResponse(user.getId(), user.getEmail(), user.getFullName(), user.getRole(),
-                new FirmSummary(firm.getId(), firm.getName()));
+                new FirmSummary(firm.getId(), firm.getName()), client);
     }
 }

@@ -2,11 +2,11 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { authApi } from '../api/endpoints'
 import { useAuth } from '../auth/AuthContext'
+import { AuthBrand } from '../components/AuthBrand'
 import { ErrorBanner } from '../components/Feedback'
+import { PasswordInput, PasswordRules } from '../components/PasswordInput'
 import { Field } from '../components/Field'
 import { useMutation } from '../hooks/useAsync'
-
-export const PASSWORD_HINT = 'At least 10 characters, with a letter and a number.'
 
 export function RegisterPage() {
   const { setUser } = useAuth()
@@ -22,13 +22,14 @@ export function RegisterPage() {
     const me = await register.run(form)
     if (me) {
       setUser(me)
-      navigate('/clients', { replace: true })
+      navigate('/dashboard', { replace: true })
     }
   }
 
   return (
     <div className="auth-page">
       <form className="card auth-card" onSubmit={submit} noValidate>
+        <AuthBrand />
         <h1>Create your firm</h1>
         <p className="muted">You will be the firm's admin and can invite your team afterwards.</p>
         <ErrorBanner error={register.error} />
@@ -41,8 +42,9 @@ export function RegisterPage() {
         <Field label="Email" htmlFor="email" error={errors.email}>
           <input id="email" type="email" required autoComplete="email" value={form.email} onChange={set('email')} />
         </Field>
-        <Field label="Password" htmlFor="password" error={errors.password} hint={PASSWORD_HINT}>
-          <input id="password" type="password" required autoComplete="new-password" value={form.password} onChange={set('password')} />
+        <Field label="Password" htmlFor="password" error={errors.password}>
+          <PasswordInput id="password" required autoComplete="new-password" value={form.password} onChange={set('password')} />
+          {!errors.password && <PasswordRules value={form.password} />}
         </Field>
         <button type="submit" className="btn btn-primary btn-block" disabled={register.pending}>
           {register.pending ? 'Creating…' : 'Create firm'}
