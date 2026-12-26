@@ -14,13 +14,15 @@ import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.containers.JdbcDatabaseContainer;
 import org.testcontainers.mariadb.MariaDBContainer;
 import org.testcontainers.mysql.MySQLContainer;
+import org.testcontainers.tidb.TiDBContainer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Starts the full application against a real database in Docker (Testcontainers).
  * Default: MySQL 8.4. Run with {@code -Dtest.db=mariadb:10.11} (or mariadb:10.4) to test
- * against MariaDB, which is what XAMPP ships.
+ * against MariaDB, which is what XAMPP ships, or {@code -Dtest.db=pingcap/tidb:v8.5.4} to test against
+ * TiDB, the engine behind the free TiDB Cloud database used by the free deployment (docs/FREE_HOSTING.md).
  * Tests talk to it over real HTTP with cookies and CSRF, like a browser.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -35,7 +37,13 @@ public abstract class IntegrationTestBase {
     }
 
     private static JdbcDatabaseContainer<?> createDatabase(String image) {
-        return image.startsWith("mariadb") ? new MariaDBContainer(image) : new MySQLContainer(image);
+        if (image.startsWith("mariadb")) {
+            return new MariaDBContainer(image);
+        }
+        if (image.startsWith("pingcap/tidb")) {
+            return new TiDBContainer(image);
+        }
+        return new MySQLContainer(image);
     }
 
     public static final String PASSWORD = "Password123";

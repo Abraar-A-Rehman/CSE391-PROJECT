@@ -23,8 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        # MySQL 8.4 for production, MariaDB 10.11 for local XAMPP
-        db: ["mysql:8.4", "mariadb:10.11"]
+        # MySQL 8.4 for production, MariaDB 10.11 for local XAMPP, TiDB for the free hosting setup
+        db: ["mysql:8.4", "mariadb:10.11", "pingcap/tidb:v8.5.4"]
     defaults:
       run:
         working-directory: backend

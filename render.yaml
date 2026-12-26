@@ -1,0 +1,28 @@
+# Render Blueprint: one free web service that serves both the React frontend and the
+# Spring Boot API (the Dockerfile builds the frontend into the backend JAR).
+# Optional: docs/FREE_HOSTING.md uses the manual Web Service form instead, because
+# Render asked for a card on the Blueprint page in testing.
+# The database is TiDB Cloud Starter (free, MySQL-compatible), created separately.
+# Step-by-step guide: docs/FREE_HOSTING.md
+services:
+  - type: web
+    name: client-manager
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod,free
+      # Fit the JVM into 512 MB and start faster on 0.1 CPU.
+      - key: JAVA_OPTS
+        value: "-Xmx256m -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
+      # Secrets: Render asks for these when you create the Blueprint. Never put them in this file.
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
