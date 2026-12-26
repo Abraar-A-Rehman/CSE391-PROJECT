@@ -4,6 +4,8 @@ A secure web app where many independent firms each manage their own clients, tea
 
 **Stack:** React + TypeScript (frontend) · Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA / Hibernate, Maven (backend) · MySQL (database; XAMPP's MariaDB locally, MySQL 8 in production).
 
+**Project video (8 min 42 s):** [watch or download the walkthrough](docs/video/Client-Manager-project-video.mp4) · [captions](docs/video/Client-Manager-captions.srt) · [script](docs/video/Client-Manager-video-script.docx)
+
 ## Features
 
 - **Firm registration.** The first user automatically becomes the firm's Admin.
